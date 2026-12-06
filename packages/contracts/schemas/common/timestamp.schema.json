@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/common/timestamp.schema.json",
+  "title": "Timestamp",
+  "description": "RFC 3339 timestamp in UTC with a `Z` suffix (N-10). Clients render in Asia/Jakarta.",
+  "type": "string",
+  "format": "date-time",
+  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$",
+  "examples": [
+    "2026-12-06T02:15:00Z"
+  ]
+}

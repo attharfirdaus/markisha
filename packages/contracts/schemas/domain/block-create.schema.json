@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/block-create.schema.json",
+  "title": "BlockCreate",
+  "description": "Create a block; `lot_id` comes from the path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "./block.schema.json#/properties/id"
+    },
+    "name": {
+      "$ref": "./block.schema.json#/properties/name"
+    },
+    "camera_id": {
+      "$ref": "./block.schema.json#/properties/camera_id"
+    }
+  },
+  "examples": [
+    {
+      "id": "labtek-5-b2",
+      "name": "Blok 2 (selatan)"
+    }
+  ]
+}

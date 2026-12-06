@@ -1,0 +1,21 @@
+[project]
+name = "markisha-detector"
+version = "0.1.0"
+description = "Markisha detector service (CORE-01 stub: contract consumer only)."
+requires-python = ">=3.14"
+dependencies = [
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+markisha-detector = "markisha_detector.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "datamodel-code-generator>=0.108.0",
+    "pytest>=9.2.0",
+]

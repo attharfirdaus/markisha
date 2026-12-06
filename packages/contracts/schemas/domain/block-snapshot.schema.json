@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/block-snapshot.schema.json",
+  "title": "BlockSnapshot",
+  "description": "Derived per-block status. Counts are null when the block is stale.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "block_id",
+    "name",
+    "total_slots",
+    "occupied",
+    "free",
+    "status",
+    "updated_at",
+    "is_stale"
+  ],
+  "properties": {
+    "block_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "total_slots": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "occupied": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "free": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "$ref": "./lot-status.schema.json"
+    },
+    "updated_at": {
+      "anyOf": [
+        {
+          "$ref": "../common/timestamp.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "is_stale": {
+      "type": "boolean"
+    }
+  },
+  "examples": [
+    {
+      "block_id": "labtek-5-b1",
+      "name": "Blok 1 (utara)",
+      "total_slots": 20,
+      "occupied": 14,
+      "free": 6,
+      "status": "yellow",
+      "updated_at": "2026-12-06T02:15:00Z",
+      "is_stale": false
+    }
+  ]
+}

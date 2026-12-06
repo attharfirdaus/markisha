@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/prediction.schema.json",
+  "title": "Prediction",
+  "description": "Predicted free slots on arrival (F-12, L3). `method` states whether the historical baseline or a model produced it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lot_id",
+    "eta_minutes",
+    "predicted_free",
+    "method",
+    "generated_at"
+  ],
+  "properties": {
+    "lot_id": {
+      "$ref": "../common/lot-id.schema.json"
+    },
+    "eta_minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 15
+    },
+    "predicted_free": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "baseline",
+        "model"
+      ]
+    },
+    "generated_at": {
+      "$ref": "../common/timestamp.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "lot_id": "labtek-5",
+      "eta_minutes": 10,
+      "predicted_free": 6,
+      "method": "baseline",
+      "generated_at": "2026-12-06T02:15:00Z"
+    }
+  ]
+}

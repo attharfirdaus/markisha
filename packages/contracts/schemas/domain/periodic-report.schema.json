@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/periodic-report.schema.json",
+  "title": "PeriodicReport",
+  "description": "Periodic report for leadership (F-11).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "from",
+    "to",
+    "generated_at",
+    "lots",
+    "mean_stddev_occupancy_pct",
+    "response_times"
+  ],
+  "properties": {
+    "from": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "to": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "generated_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "lots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lot_id",
+          "avg_occupancy_pct",
+          "peak_hour",
+          "violation_count"
+        ],
+        "properties": {
+          "lot_id": {
+            "$ref": "../common/lot-id.schema.json"
+          },
+          "avg_occupancy_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peak_hour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "description": "Hour of day in Asia/Jakarta."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "violation_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "mean_stddev_occupancy_pct": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "response_times": {
+      "$ref": "./response-time-stats.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "from": "2026-11-08T00:00:00Z",
+      "to": "2026-12-06T00:00:00Z",
+      "generated_at": "2026-12-06T01:00:00Z",
+      "lots": [
+        {
+          "lot_id": "labtek-5",
+          "avg_occupancy_pct": 68.3,
+          "peak_hour": 9,
+          "violation_count": 7
+        }
+      ],
+      "mean_stddev_occupancy_pct": 18.9,
+      "response_times": {
+        "incident_count": 12,
+        "k1_median_ack_seconds": 240,
+        "k5_median_resolve_seconds": 600,
+        "k10_median_gate_ack_seconds": null
+      }
+    }
+  ]
+}

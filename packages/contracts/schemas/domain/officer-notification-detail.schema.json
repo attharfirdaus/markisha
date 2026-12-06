@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/officer-notification-detail.schema.json",
+  "title": "OfficerNotificationDetail",
+  "description": "What an officer sees from a signed action link. `photo_url` is a short-lived signed URL, null once the incident is closed or when there is no photo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "notification",
+    "incident",
+    "lot",
+    "block_name",
+    "photo_url",
+    "photo_url_expires_at"
+  ],
+  "properties": {
+    "notification": {
+      "$ref": "./notification.schema.json"
+    },
+    "incident": {
+      "$ref": "./incident.schema.json"
+    },
+    "lot": {
+      "$ref": "./lot.schema.json"
+    },
+    "block_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "photo_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "photo_url_expires_at": {
+      "anyOf": [
+        {
+          "$ref": "../common/timestamp.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "notification": {
+        "id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
+        "incident_id": "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57",
+        "officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+        "channel": "whatsapp",
+        "sent_at": "2026-12-06T02:13:15Z",
+        "delivered_at": "2026-12-06T02:13:17Z",
+        "acknowledged_at": null,
+        "resolved_at": null
+      },
+      "incident": {
+        "id": "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57",
+        "type": "outside_marking",
+        "lot_id": "labtek-5",
+        "block_id": "labtek-5-b1",
+        "started_at": "2026-12-06T02:10:12Z",
+        "confirmed_at": "2026-12-06T02:13:12Z",
+        "status": "open",
+        "photo_ref": "photos/7d4f2a3e.jpg",
+        "event_id": null
+      },
+      "lot": {
+        "id": "labtek-5",
+        "name": "Labtek V",
+        "kind": "faculty_lot",
+        "location": {
+          "lat": -6.8907,
+          "lng": 107.6101
+        },
+        "capacity_official": 40,
+        "is_active": true
+      },
+      "block_name": "Blok 1 (utara)",
+      "photo_url": "https://api.markisha.local/photos/7d4f2a3e.jpg?sig=PLACEHOLDER&exp=1765000000",
+      "photo_url_expires_at": "2026-12-06T02:28:15Z"
+    }
+  ]
+}

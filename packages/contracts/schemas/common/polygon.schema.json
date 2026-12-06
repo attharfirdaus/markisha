@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/common/polygon.schema.json",
+  "title": "Polygon",
+  "description": "Slot polygon in camera-frame pixel coordinates: at least 3 `[x, y]` points.",
+  "type": "array",
+  "items": {
+    "type": "array",
+    "prefixItems": [
+      {
+        "type": "number",
+        "minimum": 0
+      },
+      {
+        "type": "number",
+        "minimum": 0
+      }
+    ],
+    "items": false,
+    "minItems": 2
+  },
+  "minItems": 3,
+  "examples": [
+    [
+      [
+        120,
+        340
+      ],
+      [
+        260,
+        340
+      ],
+      [
+        270,
+        520
+      ],
+      [
+        110,
+        520
+      ]
+    ]
+  ]
+}

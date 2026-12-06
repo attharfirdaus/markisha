@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/messages/whatsapp-outbound.schema.json",
+  "title": "WhatsAppOutbound",
+  "description": "Payload handed to the WhatsApp adapter. `notification_id` lets the adapter report delivery. A `violation` must carry `photo_ref` (F-05).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "notification_id",
+    "kind",
+    "recipient_officer_id",
+    "text",
+    "action_links"
+  ],
+  "properties": {
+    "notification_id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "violation",
+        "lot_full",
+        "event_early_warning"
+      ]
+    },
+    "recipient_officer_id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "photo_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "action_links": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "acknowledge"
+      ],
+      "properties": {
+        "acknowledge": {
+          "type": "string",
+          "format": "uri"
+        },
+        "resolve": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "kind": {
+        "const": "violation"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "photo_ref"
+    ],
+    "properties": {
+      "photo_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    {
+      "notification_id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
+      "kind": "violation",
+      "recipient_officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+      "text": "Mobil di luar marka: Labtek V, Blok 1 (utara), sejak 09.10 WIB.",
+      "photo_ref": "photos/7d4f2a3e.jpg",
+      "action_links": {
+        "acknowledge": "https://markisha.local/o/3b9e6c1d/ack?token=PLACEHOLDER",
+        "resolve": "https://markisha.local/o/3b9e6c1d/resolve?token=PLACEHOLDER"
+      }
+    }
+  ]
+}

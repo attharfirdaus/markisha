@@ -1,0 +1,8 @@
+{
+  "access_token": "eyJhbGciOiJIUzI1NiJ9.PLACEHOLDER.PLACEHOLDER",
+  "token_type": "Bearer",
+  "expires_at": "2026-12-06T10:15:00Z",
+  "roles": [
+    "upt_k3l"
+  ]
+}

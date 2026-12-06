@@ -1,0 +1,1380 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Markisha API
+  version: 0.1.0
+  description: |
+    Contract for Markisha, the smart-parking system for ITB Ganesha faculty lots (see docs/PRD.md).
+
+    Conventions:
+    - Prefix `/api/v1`; JSON with `snake_case` fields.
+    - Timestamps are RFC 3339 UTC with a `Z` suffix; clients render in `Asia/Jakarta` (N-10).
+    - Errors are `application/problem+json` (RFC 9457).
+    - List endpoints use cursor pagination: `cursor` and `limit` in, `page.next_cursor` out.
+    - Lots use slugs (`labtek-5`); blocks, cameras, slots and displays also use slugs;
+      incidents, notifications, observations, events, officers and shifts use UUIDs.
+    - No field anywhere carries a licence-plate number (N-04).
+
+    Extensions:
+    - `x-phase`: `mvp` or `later` (L3 prediction, analytics, reports).
+    - `x-roles`: dashboard roles allowed on a `bearerAuth` operation (PRD §3).
+    - `x-sse-events`: event types and payload schemas of `GET /public/stream`.
+servers:
+  - url: /api/v1
+    description: Same origin as the client
+tags:
+  - name: public
+    description: No login. Lot availability, events, displays, live stream (Module A).
+  - name: ingest
+    description: Detector service to API. Bearer token per camera/device, revocable.
+  - name: officer
+    description: Officer actions from signed, single-use, expiring WhatsApp links (OQ-4).
+  - name: admin
+    description: Dashboard for UPT K3L, head of security, leadership and system admin (Module C).
+  - name: auth
+    description: Temporary local-account login until ITB SSO is decided (OQ-3).
+
+paths:
+  /health:
+    get:
+      tags: [public]
+      operationId: getHealth
+      summary: Health check
+      security: []
+      x-phase: mvp
+      responses:
+        "200":
+          description: Service is up.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  # ---------------------------------------------------------------- public
+  /public/lots:
+    get:
+      tags: [public]
+      operationId: listPublicLots
+      summary: List lot snapshots
+      description: Free slots, status colour, occupancy and freshness for every active lot (F-03, F-04).
+      security: []
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of lot snapshots.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LotSnapshotList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /public/lots/{lot_id}:
+    get:
+      tags: [public]
+      operationId: getPublicLot
+      summary: Get one lot snapshot with per-block status
+      security: []
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/LotIdPath"
+      responses:
+        "200":
+          description: Lot snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LotSnapshot" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/lots/{lot_id}/prediction:
+    get:
+      tags: [public]
+      operationId: getLotPrediction
+      summary: Predict free slots on arrival
+      description: Horizon 5 to 15 minutes (F-12). The response states `method` (`baseline` or `model`).
+      security: []
+      x-phase: later
+      parameters:
+        - $ref: "#/components/parameters/LotIdPath"
+        - name: eta_minutes
+          in: query
+          required: true
+          description: Minutes until arrival.
+          schema: { type: integer, minimum: 5, maximum: 15 }
+      responses:
+        "200":
+          description: Prediction.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prediction" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/events:
+    get:
+      tags: [public]
+      operationId: listPublicEvents
+      summary: Public event calendar
+      description: Events overlapping `[from, to)` (F-09).
+      security: []
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of events.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicEventList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /public/event-mode:
+    get:
+      tags: [public]
+      operationId: getEventMode
+      summary: Announced and active events with sorted alternatives
+      description: Alternatives are set by UPT K3L (RB-13); internal ones are sorted by free slots, most first (F-09).
+      security: []
+      x-phase: mvp
+      responses:
+        "200":
+          description: Current event mode.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventMode" }
+  /public/displays/{display_id}:
+    get:
+      tags: [public]
+      operationId: getDisplayPayload
+      summary: Payload for one screen
+      description: Lots, direction and status for a display (F-03, RB-08).
+      security: []
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/DisplayIdPath"
+      responses:
+        "200":
+          description: Display payload.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DisplayPayload" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/stream:
+    get:
+      tags: [public]
+      operationId: streamPublicUpdates
+      summary: Live updates (Server-Sent Events)
+      description: |
+        Server-Sent Events stream for web and screens (N-02: lot change visible within 5 s).
+        Each message has `event: <type>` and `data: <JSON envelope>`. Envelope `{type, emitted_at, data}`.
+
+        | `event` | `data` schema |
+        |---|---|
+        | `lot.snapshot.updated` | [LotSnapshotUpdated](#/components/schemas/LotSnapshotUpdated) |
+        | `event_mode.updated` | [EventModeUpdated](#/components/schemas/EventModeUpdated) |
+      security: []
+      x-phase: mvp
+      x-sse-events:
+        - type: lot.snapshot.updated
+          schema: { $ref: "#/components/schemas/LotSnapshotUpdated" }
+        - type: event_mode.updated
+          schema: { $ref: "#/components/schemas/EventModeUpdated" }
+      responses:
+        "200":
+          description: Open event stream.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              example: |
+                event: lot.snapshot.updated
+                data: {"type":"lot.snapshot.updated","emitted_at":"2026-12-06T02:15:00Z","data":{"lot_id":"labtek-5","name":"Labtek V","kind":"faculty_lot","total_slots":38,"occupied":25,"free":13,"occupancy_pct":65.8,"status":"yellow","updated_at":"2026-12-06T02:15:00Z","is_stale":false,"is_partial":false,"blocks":[]}}
+
+  # ---------------------------------------------------------------- ingest
+  /ingest/cameras/{camera_id}/config:
+    get:
+      tags: [ingest]
+      operationId: getCameraConfig
+      summary: Slot polygons and thresholds for a camera
+      security: [{ serviceAuth: [] }]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/CameraIdPath"
+      responses:
+        "200":
+          description: Camera configuration.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CameraConfig" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /ingest/cameras/{camera_id}/observations:
+    post:
+      tags: [ingest]
+      operationId: ingestObservations
+      summary: Submit a debounced slot-observation batch (also the heartbeat)
+      description: |
+        Idempotent on `observation_id` (N-09): resending after a network outage returns `duplicate: true`
+        and stores nothing new. Reusing an `observation_id` with a different body is `409`.
+      security: [{ serviceAuth: [] }]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/CameraIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SlotObservationBatch" }
+      responses:
+        "200":
+          description: Batch stored, or already stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IngestAck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /ingest/cameras/{camera_id}/violations:
+    post:
+      tags: [ingest]
+      operationId: ingestViolation
+      summary: Report a car outside the markings, with a photo
+      description: |
+        Idempotent on (`camera_id`, `track_id`, `started_at`). The photo is stored temporarily and deleted
+        when the notification is resolved or expires (RB-09). No plate is read or stored (N-04).
+      security: [{ serviceAuth: [] }]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/CameraIdPath"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [metadata, photo]
+              properties:
+                metadata: { $ref: "#/components/schemas/ViolationReport" }
+                photo:
+                  type: string
+                  contentMediaType: image/jpeg
+                  description: JPEG of the block area.
+            encoding:
+              metadata: { contentType: application/json }
+              photo: { contentType: image/jpeg }
+      responses:
+        "200":
+          description: Violation stored (or already stored); `incident_id` is set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IngestAck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
+  # ---------------------------------------------------------------- officer
+  /officer/notifications/{notification_id}:
+    get:
+      tags: [officer]
+      operationId: getOfficerNotification
+      summary: Notification detail with a signed photo URL
+      security: [{ officerActionToken: [] }]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/NotificationIdPath"
+      responses:
+        "200":
+          description: Notification detail.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficerNotificationDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /officer/notifications/{notification_id}/acknowledge:
+    post:
+      tags: [officer]
+      operationId: acknowledgeNotification
+      summary: Mark a notification as received (K1, K10)
+      security: [{ officerActionToken: [] }]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/NotificationIdPath"
+      responses:
+        "200":
+          description: Updated notification.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notification" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /officer/notifications/{notification_id}/resolve:
+    post:
+      tags: [officer]
+      operationId: resolveNotification
+      summary: Mark a notification as done (K5)
+      description: Closing deletes the stored photo and nulls `photo_ref` (RB-09). Not allowed before acknowledge (`409`).
+      security: [{ officerActionToken: [] }]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/NotificationIdPath"
+      responses:
+        "200":
+          description: Updated notification.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notification" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ---------------------------------------------------------------- auth
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Dashboard login (temporary local accounts)
+      description: Open to every dashboard role (`head_security`, `upt_k3l`, `leadership`, `system_admin`).
+      security: []
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Access token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
+  # ---------------------------------------------------------------- admin: lots, blocks, slots
+  /admin/lots:
+    get:
+      tags: [admin]
+      operationId: listLots
+      summary: List lots
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of lots.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LotList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createLot
+      summary: Create a lot
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Lot" }
+      responses:
+        "201":
+          description: Lot created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Lot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/lots/{lot_id}:
+    parameters:
+      - $ref: "#/components/parameters/LotIdPath"
+    get:
+      tags: [admin]
+      operationId: getLot
+      summary: Get a lot
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "200":
+          description: Lot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Lot" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [admin]
+      operationId: updateLot
+      summary: Update a lot
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LotPatch" }
+      responses:
+        "200":
+          description: Updated lot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Lot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+    delete:
+      tags: [admin]
+      operationId: deleteLot
+      summary: Delete a lot
+      description: "`409` while blocks, events or displays still reference it; deactivate with `is_active: false` instead."
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/lots/{lot_id}/blocks:
+    parameters:
+      - $ref: "#/components/parameters/LotIdPath"
+    get:
+      tags: [admin]
+      operationId: listBlocks
+      summary: List blocks of a lot
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of blocks.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlockList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [admin]
+      operationId: createBlock
+      summary: Create a block in a lot
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlockCreate" }
+      responses:
+        "201":
+          description: Block created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Block" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/blocks/{block_id}:
+    parameters:
+      - $ref: "#/components/parameters/BlockIdPath"
+    patch:
+      tags: [admin]
+      operationId: updateBlock
+      summary: Update a block
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlockPatch" }
+      responses:
+        "200":
+          description: Updated block.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Block" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+    delete:
+      tags: [admin]
+      operationId: deleteBlock
+      summary: Delete a block and its slots
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/blocks/{block_id}/slots:
+    parameters:
+      - $ref: "#/components/parameters/BlockIdPath"
+    get:
+      tags: [admin]
+      operationId: listSlots
+      summary: List all slots of a block
+      description: Not paginated; the slot set of a block is edited and replaced as a whole.
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "200":
+          description: All slots of the block.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SlotList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [admin]
+      operationId: replaceSlots
+      summary: Replace all slot polygons of a block
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SlotReplaceRequest" }
+      responses:
+        "200":
+          description: The new slot set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SlotList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
+  # ---------------------------------------------------------------- admin: cameras
+  /admin/cameras:
+    get:
+      tags: [admin]
+      operationId: listCameras
+      summary: List cameras
+      security: [{ bearerAuth: [] }]
+      x-roles: [system_admin]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of cameras.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CameraList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createCamera
+      summary: Register a camera
+      security: [{ bearerAuth: [] }]
+      x-roles: [system_admin]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CameraCreate" }
+      responses:
+        "201":
+          description: Camera registered.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Camera" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/cameras/{camera_id}:
+    patch:
+      tags: [admin]
+      operationId: updateCamera
+      summary: Update a camera
+      security: [{ bearerAuth: [] }]
+      x-roles: [system_admin]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/CameraIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CameraPatch" }
+      responses:
+        "200":
+          description: Updated camera.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Camera" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
+  # ---------------------------------------------------------------- admin: config
+  /admin/config/thresholds:
+    get:
+      tags: [admin]
+      operationId: getThresholds
+      summary: Get business-rule thresholds
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "200":
+          description: Current thresholds.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Thresholds" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [admin]
+      operationId: replaceThresholds
+      summary: Replace business-rule thresholds
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Thresholds" }
+      responses:
+        "200":
+          description: Stored thresholds.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Thresholds" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
+  # ---------------------------------------------------------------- admin: events
+  /admin/events:
+    get:
+      tags: [admin]
+      operationId: listEvents
+      summary: List events
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of events.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createEvent
+      summary: Register an event
+      description: Must be registered at least `event_announce_days_before` days ahead (RB-12), otherwise `422`.
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventCreate" }
+      responses:
+        "201":
+          description: Event created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/events/{event_id}:
+    parameters:
+      - $ref: "#/components/parameters/EventIdPath"
+    get:
+      tags: [admin]
+      operationId: getEvent
+      summary: Get an event
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "200":
+          description: Event.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [admin]
+      operationId: updateEvent
+      summary: Update an event
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventPatch" }
+      responses:
+        "200":
+          description: Updated event.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+    delete:
+      tags: [admin]
+      operationId: deleteEvent
+      summary: Delete an event
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- admin: officers and shifts
+  /admin/officers:
+    get:
+      tags: [admin]
+      operationId: listOfficers
+      summary: List officers
+      description: Includes phone numbers (personal data, §15).
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of officers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficerList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createOfficer
+      summary: Register an officer
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficerCreate" }
+      responses:
+        "201":
+          description: Officer registered.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Officer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/officers/{officer_id}:
+    parameters:
+      - $ref: "#/components/parameters/OfficerIdPath"
+    patch:
+      tags: [admin]
+      operationId: updateOfficer
+      summary: Update an officer
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficerPatch" }
+      responses:
+        "200":
+          description: Updated officer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Officer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+    delete:
+      tags: [admin]
+      operationId: deleteOfficer
+      summary: Remove an officer
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/shifts:
+    get:
+      tags: [admin]
+      operationId: listShifts
+      summary: List shift assignments
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of shift assignments.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShiftAssignmentList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createShift
+      summary: Assign an officer to lots for a time range
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShiftAssignmentCreate" }
+      responses:
+        "201":
+          description: Shift assignment created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShiftAssignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/shifts/{shift_id}:
+    parameters:
+      - $ref: "#/components/parameters/ShiftIdPath"
+    patch:
+      tags: [admin]
+      operationId: updateShift
+      summary: Update a shift assignment
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShiftAssignmentPatch" }
+      responses:
+        "200":
+          description: Updated shift assignment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShiftAssignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+    delete:
+      tags: [admin]
+      operationId: deleteShift
+      summary: Delete a shift assignment
+      security: [{ bearerAuth: [] }]
+      x-roles: [head_security]
+      x-phase: mvp
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- admin: incidents, analytics, reports
+  /admin/incidents:
+    get:
+      tags: [admin]
+      operationId: listIncidents
+      summary: List incidents
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l, head_security]
+      x-phase: mvp
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/IncidentStatus" }
+        - name: type
+          in: query
+          schema: { $ref: "#/components/schemas/IncidentType" }
+        - name: lot_id
+          in: query
+          schema: { $ref: "#/components/schemas/LotId" }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of incidents, newest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/analytics/occupancy:
+    get:
+      tags: [admin]
+      operationId: getOccupancyAnalytics
+      summary: Occupancy per lot per hour or day
+      description: F-07. Without `lot_id`, returns every lot. Range defaults to the last `review_period_days`.
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: later
+      parameters:
+        - name: lot_id
+          in: query
+          schema: { $ref: "#/components/schemas/LotId" }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - name: granularity
+          in: query
+          schema: { type: string, enum: [hour, day], default: hour }
+      responses:
+        "200":
+          description: Occupancy series.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OccupancySeries" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/analytics/imbalance:
+    get:
+      tags: [admin]
+      operationId: getImbalanceAnalytics
+      summary: Occupancy imbalance across lots (K2)
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: later
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Imbalance report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImbalanceReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/analytics/response-times:
+    get:
+      tags: [admin]
+      operationId: getResponseTimeAnalytics
+      summary: Officer response times (K1, K5, K10)
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l, head_security]
+      x-phase: later
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Response-time report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResponseTimesReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/reports/events/{event_id}:
+    get:
+      tags: [admin]
+      operationId: getEventReport
+      summary: Post-event report (F-11)
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: later
+      parameters:
+        - $ref: "#/components/parameters/EventIdPath"
+      responses:
+        "200":
+          description: Event report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventReport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/reports/periodic:
+    get:
+      tags: [admin]
+      operationId: getPeriodicReport
+      summary: Periodic report for leadership (F-11)
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l, leadership]
+      x-phase: later
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Periodic report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PeriodicReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ---------------------------------------------------------------- admin: displays
+  /admin/displays:
+    get:
+      tags: [admin]
+      operationId: listDisplays
+      summary: List displays
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of displays.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DisplayList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createDisplay
+      summary: Create a display
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Display" }
+      responses:
+        "201":
+          description: Display created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Display" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+  /admin/displays/{display_id}:
+    patch:
+      tags: [admin]
+      operationId: updateDisplay
+      summary: Update a display
+      security: [{ bearerAuth: [] }]
+      x-roles: [upt_k3l]
+      x-phase: mvp
+      parameters:
+        - $ref: "#/components/parameters/DisplayIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DisplayPatch" }
+      responses:
+        "200":
+          description: Updated display.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Display" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
+components:
+  securitySchemes:
+    serviceAuth:
+      type: http
+      scheme: bearer
+      description: Token per camera/device for the detector service. Revocable.
+    officerActionToken:
+      type: apiKey
+      in: query
+      name: token
+      description: Signed, single-use, expiring token embedded in WhatsApp action links (OQ-4).
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Dashboard JWT from `POST /auth/login`. Allowed roles per operation are listed in `x-roles`.
+
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from `page.next_cursor` of the previous page.
+      schema: { type: string, minLength: 1 }
+    Limit:
+      name: limit
+      in: query
+      description: Page size.
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    From:
+      name: from
+      in: query
+      description: Inclusive range start (UTC).
+      schema: { $ref: "#/components/schemas/Timestamp" }
+    To:
+      name: to
+      in: query
+      description: Exclusive range end (UTC).
+      schema: { $ref: "#/components/schemas/Timestamp" }
+    LotIdPath:
+      name: lot_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/LotId" }
+    BlockIdPath:
+      name: block_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Slug" }
+    CameraIdPath:
+      name: camera_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Slug" }
+    DisplayIdPath:
+      name: display_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Slug" }
+    EventIdPath:
+      name: event_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Uuid" }
+    OfficerIdPath:
+      name: officer_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Uuid" }
+    ShiftIdPath:
+      name: shift_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Uuid" }
+    NotificationIdPath:
+      name: notification_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Uuid" }
+
+  responses:
+    BadRequest:
+      description: Malformed request (bad JSON, query parameter or path parameter).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: about:blank, title: Bad Request, status: 400, detail: "Query parameter 'limit' must be between 1 and 200." }
+    Unauthorized:
+      description: Missing, invalid or expired credentials.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: about:blank, title: Unauthorized, status: 401, detail: Token expired. }
+    Forbidden:
+      description: Authenticated but not allowed (role, camera scope, or used action link).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: about:blank, title: Forbidden, status: 403, detail: Role 'leadership' may not change configuration. }
+    NotFound:
+      description: Resource does not exist.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: about:blank, title: Not Found, status: 404, detail: Lot 'labtek-99' does not exist., instance: /api/v1/public/lots/labtek-99 }
+    Conflict:
+      description: Conflicts with current state (duplicate id, invalid status transition, idempotency key reused with a different body).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: about:blank, title: Conflict, status: 409, detail: Notification must be acknowledged before it is resolved. }
+    UnprocessableEntity:
+      description: Well-formed body that breaks a contract or business rule.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: about:blank, title: Unprocessable Content, status: 422, detail: Events must be registered at least 3 days ahead (RB-12). }
+
+  # Every schema file is registered here under its `title`; scripts/bundle.mjs relies on this.
+  schemas:
+    # common
+    BoundingBox: { $ref: "../schemas/common/bounding-box.schema.json" }
+    GeoPoint: { $ref: "../schemas/common/geo-point.schema.json" }
+    Health: { $ref: "../schemas/common/health.schema.json" }
+    LotId: { $ref: "../schemas/common/lot-id.schema.json" }
+    PageInfo: { $ref: "../schemas/common/page-info.schema.json" }
+    Polygon: { $ref: "../schemas/common/polygon.schema.json" }
+    Problem: { $ref: "../schemas/common/problem.schema.json" }
+    Slug: { $ref: "../schemas/common/slug.schema.json" }
+    Timestamp: { $ref: "../schemas/common/timestamp.schema.json" }
+    Uuid: { $ref: "../schemas/common/uuid.schema.json" }
+    # domain
+    Block: { $ref: "../schemas/domain/block.schema.json" }
+    BlockCreate: { $ref: "../schemas/domain/block-create.schema.json" }
+    BlockList: { $ref: "../schemas/domain/block-list.schema.json" }
+    BlockPatch: { $ref: "../schemas/domain/block-patch.schema.json" }
+    BlockSnapshot: { $ref: "../schemas/domain/block-snapshot.schema.json" }
+    Camera: { $ref: "../schemas/domain/camera.schema.json" }
+    CameraCreate: { $ref: "../schemas/domain/camera-create.schema.json" }
+    CameraList: { $ref: "../schemas/domain/camera-list.schema.json" }
+    CameraPatch: { $ref: "../schemas/domain/camera-patch.schema.json" }
+    Display: { $ref: "../schemas/domain/display.schema.json" }
+    DisplayList: { $ref: "../schemas/domain/display-list.schema.json" }
+    DisplayPatch: { $ref: "../schemas/domain/display-patch.schema.json" }
+    DisplayPayload: { $ref: "../schemas/domain/display-payload.schema.json" }
+    Event: { $ref: "../schemas/domain/event.schema.json" }
+    EventAlternative: { $ref: "../schemas/domain/event-alternative.schema.json" }
+    EventCreate: { $ref: "../schemas/domain/event-create.schema.json" }
+    EventList: { $ref: "../schemas/domain/event-list.schema.json" }
+    EventMode: { $ref: "../schemas/domain/event-mode.schema.json" }
+    EventPatch: { $ref: "../schemas/domain/event-patch.schema.json" }
+    EventReport: { $ref: "../schemas/domain/event-report.schema.json" }
+    ImbalanceReport: { $ref: "../schemas/domain/imbalance-report.schema.json" }
+    Incident: { $ref: "../schemas/domain/incident.schema.json" }
+    IncidentList: { $ref: "../schemas/domain/incident-list.schema.json" }
+    IncidentStatus: { $ref: "../schemas/domain/incident-status.schema.json" }
+    IncidentType: { $ref: "../schemas/domain/incident-type.schema.json" }
+    LoginRequest: { $ref: "../schemas/domain/login-request.schema.json" }
+    LoginResponse: { $ref: "../schemas/domain/login-response.schema.json" }
+    Lot: { $ref: "../schemas/domain/lot.schema.json" }
+    LotKind: { $ref: "../schemas/domain/lot-kind.schema.json" }
+    LotList: { $ref: "../schemas/domain/lot-list.schema.json" }
+    LotPatch: { $ref: "../schemas/domain/lot-patch.schema.json" }
+    LotSnapshot: { $ref: "../schemas/domain/lot-snapshot.schema.json" }
+    LotSnapshotList: { $ref: "../schemas/domain/lot-snapshot-list.schema.json" }
+    LotStatus: { $ref: "../schemas/domain/lot-status.schema.json" }
+    Notification: { $ref: "../schemas/domain/notification.schema.json" }
+    OccupancySeries: { $ref: "../schemas/domain/occupancy-series.schema.json" }
+    Officer: { $ref: "../schemas/domain/officer.schema.json" }
+    OfficerCreate: { $ref: "../schemas/domain/officer-create.schema.json" }
+    OfficerList: { $ref: "../schemas/domain/officer-list.schema.json" }
+    OfficerNotificationDetail: { $ref: "../schemas/domain/officer-notification-detail.schema.json" }
+    OfficerPatch: { $ref: "../schemas/domain/officer-patch.schema.json" }
+    PeriodicReport: { $ref: "../schemas/domain/periodic-report.schema.json" }
+    Prediction: { $ref: "../schemas/domain/prediction.schema.json" }
+    PublicEvent: { $ref: "../schemas/domain/public-event.schema.json" }
+    PublicEventList: { $ref: "../schemas/domain/public-event-list.schema.json" }
+    ResponseTimeStats: { $ref: "../schemas/domain/response-time-stats.schema.json" }
+    ResponseTimesReport: { $ref: "../schemas/domain/response-times-report.schema.json" }
+    ShiftAssignment: { $ref: "../schemas/domain/shift-assignment.schema.json" }
+    ShiftAssignmentCreate: { $ref: "../schemas/domain/shift-assignment-create.schema.json" }
+    ShiftAssignmentList: { $ref: "../schemas/domain/shift-assignment-list.schema.json" }
+    ShiftAssignmentPatch: { $ref: "../schemas/domain/shift-assignment-patch.schema.json" }
+    Slot: { $ref: "../schemas/domain/slot.schema.json" }
+    SlotInput: { $ref: "../schemas/domain/slot-input.schema.json" }
+    SlotList: { $ref: "../schemas/domain/slot-list.schema.json" }
+    SlotReplaceRequest: { $ref: "../schemas/domain/slot-replace-request.schema.json" }
+    Thresholds: { $ref: "../schemas/domain/thresholds.schema.json" }
+    # ingest
+    CameraConfig: { $ref: "../schemas/ingest/camera-config.schema.json" }
+    IngestAck: { $ref: "../schemas/ingest/ingest-ack.schema.json" }
+    SlotObservationBatch: { $ref: "../schemas/ingest/slot-observation-batch.schema.json" }
+    ViolationReport: { $ref: "../schemas/ingest/violation-report.schema.json" }
+    # events (SSE payloads)
+    EventModeUpdated: { $ref: "../schemas/events/event-mode-updated.schema.json" }
+    LotSnapshotUpdated: { $ref: "../schemas/events/lot-snapshot-updated.schema.json" }
+    # messages (WhatsApp adapter)
+    WhatsAppOutbound: { $ref: "../schemas/messages/whatsapp-outbound.schema.json" }

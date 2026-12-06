@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/event-patch.schema.json",
+  "title": "EventPatch",
+  "description": "Partial update of an event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "name": {
+      "$ref": "./event.schema.json#/properties/name"
+    },
+    "starts_at": {
+      "$ref": "./event.schema.json#/properties/starts_at"
+    },
+    "ends_at": {
+      "$ref": "./event.schema.json#/properties/ends_at"
+    },
+    "affected_lot_ids": {
+      "$ref": "./event.schema.json#/properties/affected_lot_ids"
+    },
+    "alternatives": {
+      "$ref": "./event.schema.json#/properties/alternatives"
+    },
+    "announce_from": {
+      "$ref": "./event.schema.json#/properties/announce_from"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "ends_at": "2026-12-12T08:00:00Z"
+    }
+  ]
+}

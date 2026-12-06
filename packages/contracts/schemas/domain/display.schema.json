@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/display.schema.json",
+  "title": "Display",
+  "description": "Screen configuration (RB-08).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "lots"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "lots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lot_id",
+          "direction"
+        ],
+        "properties": {
+          "lot_id": {
+            "$ref": "../common/lot-id.schema.json"
+          },
+          "direction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Free-text direction shown on the screen, e.g. 'kiri'."
+          }
+        }
+      },
+      "minItems": 1
+    }
+  },
+  "examples": [
+    {
+      "id": "gerbang-utara",
+      "name": "Layar gerbang utara",
+      "lots": [
+        {
+          "lot_id": "labtek-5",
+          "direction": "lurus"
+        },
+        {
+          "lot_id": "labtek-8",
+          "direction": "kiri"
+        }
+      ]
+    }
+  ]
+}

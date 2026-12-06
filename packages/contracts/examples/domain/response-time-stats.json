@@ -1,0 +1,6 @@
+{
+  "incident_count": 12,
+  "k1_median_ack_seconds": 240,
+  "k5_median_resolve_seconds": 600,
+  "k10_median_gate_ack_seconds": null
+}

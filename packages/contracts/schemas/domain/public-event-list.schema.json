@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/public-event-list.schema.json",
+  "title": "PublicEventList",
+  "description": "One page of PublicEvent items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "page"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./public-event.schema.json"
+      }
+    },
+    "page": {
+      "$ref": "../common/page-info.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+          "name": "Wisuda Oktober",
+          "starts_at": "2026-12-12T01:00:00Z",
+          "ends_at": "2026-12-12T07:00:00Z",
+          "affected_lot_ids": [
+            "aula-timur",
+            "aula-barat"
+          ],
+          "alternatives": [
+            {
+              "lot_id": "labtek-8"
+            },
+            {
+              "label": "Sabuga",
+              "note": "Di luar area kajian; jalan kaki ±10 menit."
+            }
+          ],
+          "announce_from": "2026-12-09T01:00:00Z"
+        }
+      ],
+      "page": {
+        "next_cursor": null,
+        "limit": 50
+      }
+    }
+  ]
+}

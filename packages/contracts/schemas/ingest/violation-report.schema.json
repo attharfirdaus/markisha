@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/ingest/violation-report.schema.json",
+  "title": "ViolationReport",
+  "description": "Car outside the markings for longer than `violation_minutes` (F-02). Sent as the `metadata` part next to a JPEG `photo`. Idempotent on (`camera_id`, `track_id`, `started_at`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "track_id",
+    "block_id",
+    "started_at",
+    "confirmed_at",
+    "bbox",
+    "confidence"
+  ],
+  "properties": {
+    "track_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "block_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "started_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "confirmed_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "bbox": {
+      "$ref": "../common/bounding-box.schema.json"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "examples": [
+    {
+      "track_id": "trk-0042",
+      "block_id": "labtek-5-b1",
+      "started_at": "2026-12-06T02:10:12Z",
+      "confirmed_at": "2026-12-06T02:13:12Z",
+      "bbox": {
+        "x": 412,
+        "y": 280,
+        "width": 180,
+        "height": 96
+      },
+      "confidence": 0.81
+    }
+  ]
+}

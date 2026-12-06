@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/event.schema.json",
+  "title": "Event",
+  "description": "Campus event registered by UPT K3L at least H-3 (RB-12).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "starts_at",
+    "ends_at",
+    "affected_lot_ids",
+    "alternatives",
+    "announce_from",
+    "created_by"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "starts_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "ends_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "affected_lot_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/lot-id.schema.json"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "$ref": "./event-alternative.schema.json"
+      }
+    },
+    "announce_from": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "created_by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Dashboard user id of the creator."
+    }
+  },
+  "examples": [
+    {
+      "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+      "name": "Wisuda Oktober",
+      "starts_at": "2026-12-12T01:00:00Z",
+      "ends_at": "2026-12-12T07:00:00Z",
+      "affected_lot_ids": [
+        "aula-timur",
+        "aula-barat"
+      ],
+      "alternatives": [
+        {
+          "lot_id": "labtek-8"
+        },
+        {
+          "label": "Sabuga",
+          "note": "Di luar area kajian; jalan kaki ±10 menit."
+        }
+      ],
+      "announce_from": "2026-12-09T01:00:00Z",
+      "created_by": "upt-k3l-user-1"
+    }
+  ]
+}

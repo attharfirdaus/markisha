@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/common/page-info.schema.json",
+  "title": "PageInfo",
+  "description": "Cursor pagination metadata. `next_cursor` is null on the last page.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "next_cursor",
+    "limit"
+  ],
+  "properties": {
+    "next_cursor": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "examples": [
+    {
+      "next_cursor": "eyJpZCI6ImxhYnRlay04In0",
+      "limit": 50
+    }
+  ]
+}

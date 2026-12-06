@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/lot-kind.schema.json",
+  "title": "LotKind",
+  "description": "`faculty_lot`: faculty parking lot. `event_pocket`: event parking pocket (e.g. Aula Timur/Barat).",
+  "type": "string",
+  "enum": [
+    "faculty_lot",
+    "event_pocket"
+  ],
+  "examples": [
+    "faculty_lot"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/slot-list.schema.json",
+  "title": "SlotList",
+  "description": "All slots of one block (not paginated: the set is edited and replaced as a whole).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./slot.schema.json"
+      }
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "labtek-5-b1-a01",
+          "block_id": "labtek-5-b1",
+          "code": "A01",
+          "polygon": [
+            [
+              120,
+              340
+            ],
+            [
+              260,
+              340
+            ],
+            [
+              270,
+              520
+            ],
+            [
+              110,
+              520
+            ]
+          ],
+          "is_reserved": false,
+          "reserved_label": null
+        }
+      ]
+    }
+  ]
+}

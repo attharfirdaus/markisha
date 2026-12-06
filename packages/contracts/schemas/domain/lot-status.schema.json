@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/lot-status.schema.json",
+  "title": "LotStatus",
+  "description": "Status colour (RB-05), a contract constant, not configuration. Ranges on `occupancy_pct`: `dark_green` 0 to <25; `light_green` 25 to <50; `yellow` 50 to <75; `orange` 75 to <100; `red` 100 (full); `unavailable` data stale or missing (RB-07). The free-slot count is always shown next to the colour (N-05).",
+  "type": "string",
+  "enum": [
+    "dark_green",
+    "light_green",
+    "yellow",
+    "orange",
+    "red",
+    "unavailable"
+  ],
+  "examples": [
+    "yellow"
+  ]
+}

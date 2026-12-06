@@ -1,0 +1,13 @@
+{
+  "track_id": "trk-0042",
+  "block_id": "labtek-5-b1",
+  "started_at": "2026-12-06T02:10:12Z",
+  "confirmed_at": "2026-12-06T02:13:12Z",
+  "bbox": {
+    "x": 412,
+    "y": 280,
+    "width": 180,
+    "height": 96
+  },
+  "confidence": 0.81
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/officer.schema.json",
+  "title": "Officer",
+  "description": "Security officer. `phone_e164` is personal data: visible only to `head_security` and `upt_k3l` (§15).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "phone_e164",
+    "role"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "phone_e164": {
+      "type": "string",
+      "pattern": "^\\+[1-9]\\d{6,14}$"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "patrol",
+        "gate"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+      "name": "Petugas Contoh",
+      "phone_e164": "+620000000000",
+      "role": "patrol"
+    }
+  ]
+}

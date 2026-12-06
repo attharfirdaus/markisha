@@ -1,0 +1,18 @@
+{
+  "from": "2026-12-01T00:00:00Z",
+  "to": "2026-12-01T00:10:00Z",
+  "interval_minutes": 5,
+  "points": [
+    {
+      "bucket_start": "2026-12-01T00:00:00Z",
+      "stddev_occupancy_pct": 21.4,
+      "lot_count": 4
+    },
+    {
+      "bucket_start": "2026-12-01T00:05:00Z",
+      "stddev_occupancy_pct": 19.8,
+      "lot_count": 4
+    }
+  ],
+  "mean_stddev_occupancy_pct": 20.6
+}

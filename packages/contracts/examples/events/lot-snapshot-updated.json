@@ -1,0 +1,39 @@
+{
+  "type": "lot.snapshot.updated",
+  "emitted_at": "2026-12-06T02:15:00Z",
+  "data": {
+    "lot_id": "labtek-5",
+    "name": "Labtek V",
+    "kind": "faculty_lot",
+    "total_slots": 38,
+    "occupied": 25,
+    "free": 13,
+    "occupancy_pct": 65.8,
+    "status": "yellow",
+    "updated_at": "2026-12-06T02:15:00Z",
+    "is_stale": false,
+    "is_partial": true,
+    "blocks": [
+      {
+        "block_id": "labtek-5-b1",
+        "name": "Blok 1 (utara)",
+        "total_slots": 20,
+        "occupied": 14,
+        "free": 6,
+        "status": "yellow",
+        "updated_at": "2026-12-06T02:15:00Z",
+        "is_stale": false
+      },
+      {
+        "block_id": "labtek-5-b2",
+        "name": "Blok 2 (selatan)",
+        "total_slots": 18,
+        "occupied": null,
+        "free": null,
+        "status": "unavailable",
+        "updated_at": "2026-12-06T02:11:40Z",
+        "is_stale": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "labtek-5-b1-a01",
+  "block_id": "labtek-5-b1",
+  "code": "A01",
+  "polygon": [
+    [
+      120,
+      340
+    ],
+    [
+      260,
+      340
+    ],
+    [
+      270,
+      520
+    ],
+    [
+      110,
+      520
+    ]
+  ],
+  "is_reserved": false,
+  "reserved_label": null
+}

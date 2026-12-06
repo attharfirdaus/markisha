@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/incident.schema.json",
+  "title": "Incident",
+  "description": "Something officers must act on. `started_at` is when the condition began (used for K1); `confirmed_at` is when it passed its rule (e.g. after `violation_minutes`). `photo_ref` is nulled when the incident is resolved or expired (RB-09).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "lot_id",
+    "block_id",
+    "started_at",
+    "confirmed_at",
+    "status",
+    "photo_ref",
+    "event_id"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "type": {
+      "$ref": "./incident-type.schema.json"
+    },
+    "lot_id": {
+      "$ref": "../common/lot-id.schema.json"
+    },
+    "block_id": {
+      "anyOf": [
+        {
+          "$ref": "../common/slug.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "started_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "confirmed_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "status": {
+      "$ref": "./incident-status.schema.json"
+    },
+    "photo_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "event_id": {
+      "anyOf": [
+        {
+          "$ref": "../common/uuid.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57",
+      "type": "outside_marking",
+      "lot_id": "labtek-5",
+      "block_id": "labtek-5-b1",
+      "started_at": "2026-12-06T02:10:12Z",
+      "confirmed_at": "2026-12-06T02:13:12Z",
+      "status": "open",
+      "photo_ref": "photos/7d4f2a3e.jpg",
+      "event_id": null
+    }
+  ]
+}

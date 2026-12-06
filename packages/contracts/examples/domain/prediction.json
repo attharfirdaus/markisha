@@ -1,0 +1,7 @@
+{
+  "lot_id": "labtek-5",
+  "eta_minutes": 10,
+  "predicted_free": 6,
+  "method": "baseline",
+  "generated_at": "2026-12-06T02:15:00Z"
+}

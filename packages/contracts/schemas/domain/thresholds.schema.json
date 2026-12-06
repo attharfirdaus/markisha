@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/thresholds.schema.json",
+  "title": "Thresholds",
+  "description": "Configurable business-rule parameters (PRD §6). Defaults are the report's proposals.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slot_overlap_threshold",
+    "slot_debounce_seconds",
+    "violation_minutes",
+    "stale_after_seconds",
+    "event_warning_pct",
+    "event_warning_cooldown_minutes",
+    "event_announce_days_before",
+    "event_mode_lead_minutes",
+    "review_period_days",
+    "camera_heartbeat_seconds"
+  ],
+  "properties": {
+    "slot_overlap_threshold": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "default": 0.5,
+      "description": "RB-03: minimum bbox/polygon overlap ratio for a slot to count as occupied."
+    },
+    "slot_debounce_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 10,
+      "description": "RB-04: a slot change must hold this long before it is published."
+    },
+    "violation_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 3,
+      "description": "RB-06: an unmatched car becomes a violation after this many minutes."
+    },
+    "stale_after_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 120,
+      "description": "RB-07: data older than this is shown as unavailable."
+    },
+    "event_warning_pct": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 90,
+      "description": "RB-14: event-pocket occupancy that triggers the early warning."
+    },
+    "event_warning_cooldown_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 15,
+      "description": "RB-15: at most one early warning per pocket per this many minutes."
+    },
+    "event_announce_days_before": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 3,
+      "description": "RB-12: events are announced this many days ahead."
+    },
+    "event_mode_lead_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 120,
+      "description": "§5.3: event mode starts this many minutes before the event."
+    },
+    "review_period_days": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 28,
+      "description": "§5.2 Modul C: default dashboard review period."
+    },
+    "camera_heartbeat_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 15,
+      "description": "Implementation decision: detector heartbeat interval; must stay well below `stale_after_seconds`."
+    }
+  },
+  "examples": [
+    {
+      "slot_overlap_threshold": 0.5,
+      "slot_debounce_seconds": 10,
+      "violation_minutes": 3,
+      "stale_after_seconds": 120,
+      "event_warning_pct": 90,
+      "event_warning_cooldown_minutes": 15,
+      "event_announce_days_before": 3,
+      "event_mode_lead_minutes": 120,
+      "review_period_days": 28,
+      "camera_heartbeat_seconds": 15
+    }
+  ]
+}

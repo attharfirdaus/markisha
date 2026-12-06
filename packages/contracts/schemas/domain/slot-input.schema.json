@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/slot-input.schema.json",
+  "title": "SlotInput",
+  "description": "One slot in a bulk replace; `block_id` comes from the path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "code",
+    "polygon",
+    "is_reserved"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "./slot.schema.json#/properties/id"
+    },
+    "code": {
+      "$ref": "./slot.schema.json#/properties/code"
+    },
+    "polygon": {
+      "$ref": "./slot.schema.json#/properties/polygon"
+    },
+    "is_reserved": {
+      "$ref": "./slot.schema.json#/properties/is_reserved"
+    },
+    "reserved_label": {
+      "$ref": "./slot.schema.json#/properties/reserved_label"
+    }
+  },
+  "examples": [
+    {
+      "id": "labtek-5-b1-a02",
+      "code": "A02",
+      "polygon": [
+        [
+          270,
+          340
+        ],
+        [
+          410,
+          340
+        ],
+        [
+          420,
+          520
+        ],
+        [
+          280,
+          520
+        ]
+      ],
+      "is_reserved": true,
+      "reserved_label": "Wakil Dekan"
+    }
+  ]
+}

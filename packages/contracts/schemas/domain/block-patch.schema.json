@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/block-patch.schema.json",
+  "title": "BlockPatch",
+  "description": "Partial update of a block.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "name": {
+      "$ref": "./block.schema.json#/properties/name"
+    },
+    "camera_id": {
+      "$ref": "./block.schema.json#/properties/camera_id"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "camera_id": "cam-labtek-5-b2"
+    }
+  ]
+}

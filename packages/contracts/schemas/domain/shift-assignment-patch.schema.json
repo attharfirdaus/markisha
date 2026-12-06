@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/shift-assignment-patch.schema.json",
+  "title": "ShiftAssignmentPatch",
+  "description": "Partial update of a shift assignment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "officer_id": {
+      "$ref": "./shift-assignment.schema.json#/properties/officer_id"
+    },
+    "lot_ids": {
+      "$ref": "./shift-assignment.schema.json#/properties/lot_ids"
+    },
+    "starts_at": {
+      "$ref": "./shift-assignment.schema.json#/properties/starts_at"
+    },
+    "ends_at": {
+      "$ref": "./shift-assignment.schema.json#/properties/ends_at"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "ends_at": "2026-12-06T09:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/shift-assignment-create.schema.json",
+  "title": "ShiftAssignmentCreate",
+  "description": "Create a shift assignment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "officer_id",
+    "lot_ids",
+    "starts_at",
+    "ends_at"
+  ],
+  "properties": {
+    "officer_id": {
+      "$ref": "./shift-assignment.schema.json#/properties/officer_id"
+    },
+    "lot_ids": {
+      "$ref": "./shift-assignment.schema.json#/properties/lot_ids"
+    },
+    "starts_at": {
+      "$ref": "./shift-assignment.schema.json#/properties/starts_at"
+    },
+    "ends_at": {
+      "$ref": "./shift-assignment.schema.json#/properties/ends_at"
+    }
+  },
+  "examples": [
+    {
+      "officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+      "lot_ids": [
+        "aula-timur"
+      ],
+      "starts_at": "2026-12-06T08:00:00Z",
+      "ends_at": "2026-12-06T16:00:00Z"
+    }
+  ]
+}

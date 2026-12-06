@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/officer-list.schema.json",
+  "title": "OfficerList",
+  "description": "One page of Officer items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "page"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./officer.schema.json"
+      }
+    },
+    "page": {
+      "$ref": "../common/page-info.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+          "name": "Petugas Contoh",
+          "phone_e164": "+620000000000",
+          "role": "patrol"
+        }
+      ],
+      "page": {
+        "next_cursor": null,
+        "limit": 50
+      }
+    }
+  ]
+}

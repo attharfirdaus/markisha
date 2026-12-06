@@ -1,0 +1,10 @@
+{
+  "block_id": "labtek-5-b1",
+  "name": "Blok 1 (utara)",
+  "total_slots": 20,
+  "occupied": 14,
+  "free": 6,
+  "status": "yellow",
+  "updated_at": "2026-12-06T02:15:00Z",
+  "is_stale": false
+}

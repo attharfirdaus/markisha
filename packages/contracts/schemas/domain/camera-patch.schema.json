@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/camera-patch.schema.json",
+  "title": "CameraPatch",
+  "description": "Partial update of a camera.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "block_id": {
+      "$ref": "./camera.schema.json#/properties/block_id"
+    },
+    "source": {
+      "$ref": "./camera.schema.json#/properties/source"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "source": {
+        "type": "rtsp",
+        "uri": "rtsp://10.0.0.22/stream1"
+      }
+    }
+  ]
+}

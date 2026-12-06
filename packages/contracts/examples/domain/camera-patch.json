@@ -1,0 +1,6 @@
+{
+  "source": {
+    "type": "rtsp",
+    "uri": "rtsp://10.0.0.22/stream1"
+  }
+}

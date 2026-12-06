@@ -1,0 +1,14 @@
+{
+  "id": "gerbang-utara",
+  "name": "Layar gerbang utara",
+  "lots": [
+    {
+      "lot_id": "labtek-5",
+      "direction": "lurus"
+    },
+    {
+      "lot_id": "labtek-8",
+      "direction": "kiri"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "cam-labtek-8-b1",
+  "block_id": "labtek-8-b1",
+  "source": {
+    "type": "file",
+    "uri": "/data/recordings/labtek-8.mp4"
+  }
+}

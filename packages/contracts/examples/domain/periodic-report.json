@@ -1,0 +1,20 @@
+{
+  "from": "2026-11-08T00:00:00Z",
+  "to": "2026-12-06T00:00:00Z",
+  "generated_at": "2026-12-06T01:00:00Z",
+  "lots": [
+    {
+      "lot_id": "labtek-5",
+      "avg_occupancy_pct": 68.3,
+      "peak_hour": 9,
+      "violation_count": 7
+    }
+  ],
+  "mean_stddev_occupancy_pct": 18.9,
+  "response_times": {
+    "incident_count": 12,
+    "k1_median_ack_seconds": 240,
+    "k5_median_resolve_seconds": 600,
+    "k10_median_gate_ack_seconds": null
+  }
+}

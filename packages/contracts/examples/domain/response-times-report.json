@@ -1,0 +1,21 @@
+{
+  "from": "2026-11-08T00:00:00Z",
+  "to": "2026-12-06T00:00:00Z",
+  "overall": {
+    "incident_count": 12,
+    "k1_median_ack_seconds": 240,
+    "k5_median_resolve_seconds": 600,
+    "k10_median_gate_ack_seconds": null
+  },
+  "by_lot": [
+    {
+      "lot_id": "labtek-5",
+      "stats": {
+        "incident_count": 12,
+        "k1_median_ack_seconds": 240,
+        "k5_median_resolve_seconds": 600,
+        "k10_median_gate_ack_seconds": null
+      }
+    }
+  ]
+}

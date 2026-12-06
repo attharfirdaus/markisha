@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/ingest/camera-config.schema.json",
+  "title": "CameraConfig",
+  "description": "Slot polygons and detector thresholds for one camera.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "camera_id",
+    "block_id",
+    "lot_id",
+    "updated_at",
+    "slots",
+    "thresholds"
+  ],
+  "properties": {
+    "camera_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "block_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "lot_id": {
+      "$ref": "../common/lot-id.schema.json"
+    },
+    "updated_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot_id",
+          "code",
+          "polygon",
+          "is_reserved"
+        ],
+        "properties": {
+          "slot_id": {
+            "$ref": "../common/slug.schema.json"
+          },
+          "code": {
+            "$ref": "../domain/slot.schema.json#/properties/code"
+          },
+          "polygon": {
+            "$ref": "../common/polygon.schema.json"
+          },
+          "is_reserved": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot_overlap_threshold",
+        "slot_debounce_seconds",
+        "violation_minutes",
+        "camera_heartbeat_seconds"
+      ],
+      "properties": {
+        "slot_overlap_threshold": {
+          "$ref": "../domain/thresholds.schema.json#/properties/slot_overlap_threshold"
+        },
+        "slot_debounce_seconds": {
+          "$ref": "../domain/thresholds.schema.json#/properties/slot_debounce_seconds"
+        },
+        "violation_minutes": {
+          "$ref": "../domain/thresholds.schema.json#/properties/violation_minutes"
+        },
+        "camera_heartbeat_seconds": {
+          "$ref": "../domain/thresholds.schema.json#/properties/camera_heartbeat_seconds"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "camera_id": "cam-labtek-5-b1",
+      "block_id": "labtek-5-b1",
+      "lot_id": "labtek-5",
+      "updated_at": "2026-12-01T00:00:00Z",
+      "slots": [
+        {
+          "slot_id": "labtek-5-b1-a01",
+          "code": "A01",
+          "polygon": [
+            [
+              120,
+              340
+            ],
+            [
+              260,
+              340
+            ],
+            [
+              270,
+              520
+            ],
+            [
+              110,
+              520
+            ]
+          ],
+          "is_reserved": false
+        }
+      ],
+      "thresholds": {
+        "slot_overlap_threshold": 0.5,
+        "slot_debounce_seconds": 10,
+        "violation_minutes": 3,
+        "camera_heartbeat_seconds": 15
+      }
+    }
+  ]
+}

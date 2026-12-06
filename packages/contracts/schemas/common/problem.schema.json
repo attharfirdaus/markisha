@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/common/problem.schema.json",
+  "title": "Problem",
+  "description": "Error body per RFC 9457 (`application/problem+json`). Extension members are allowed.",
+  "type": "object",
+  "required": [
+    "type",
+    "title",
+    "status"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "format": "uri-reference",
+      "default": "about:blank"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 599
+    },
+    "detail": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "instance": {
+      "type": "string",
+      "format": "uri-reference"
+    }
+  },
+  "examples": [
+    {
+      "type": "about:blank",
+      "title": "Not Found",
+      "status": 404,
+      "detail": "Lot 'labtek-99' does not exist.",
+      "instance": "/api/v1/public/lots/labtek-99"
+    }
+  ]
+}

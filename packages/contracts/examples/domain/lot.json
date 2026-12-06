@@ -1,0 +1,11 @@
+{
+  "id": "labtek-5",
+  "name": "Labtek V",
+  "kind": "faculty_lot",
+  "location": {
+    "lat": -6.8907,
+    "lng": 107.6101
+  },
+  "capacity_official": 40,
+  "is_active": true
+}

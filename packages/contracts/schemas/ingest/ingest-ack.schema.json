@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/ingest/ingest-ack.schema.json",
+  "title": "IngestAck",
+  "description": "Ingest receipt. `duplicate` is true when the same idempotency key was already stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "received_at",
+    "duplicate",
+    "incident_id"
+  ],
+  "properties": {
+    "received_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "duplicate": {
+      "type": "boolean"
+    },
+    "incident_id": {
+      "anyOf": [
+        {
+          "$ref": "../common/uuid.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "received_at": "2026-12-06T02:15:00Z",
+      "duplicate": false,
+      "incident_id": null
+    }
+  ]
+}

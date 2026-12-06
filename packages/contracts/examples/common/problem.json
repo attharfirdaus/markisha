@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Lot 'labtek-99' does not exist.",
+  "instance": "/api/v1/public/lots/labtek-99"
+}

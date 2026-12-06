@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/display-list.schema.json",
+  "title": "DisplayList",
+  "description": "One page of Display items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "page"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./display.schema.json"
+      }
+    },
+    "page": {
+      "$ref": "../common/page-info.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "gerbang-utara",
+          "name": "Layar gerbang utara",
+          "lots": [
+            {
+              "lot_id": "labtek-5",
+              "direction": "lurus"
+            },
+            {
+              "lot_id": "labtek-8",
+              "direction": "kiri"
+            }
+          ]
+        }
+      ],
+      "page": {
+        "next_cursor": null,
+        "limit": 50
+      }
+    }
+  ]
+}

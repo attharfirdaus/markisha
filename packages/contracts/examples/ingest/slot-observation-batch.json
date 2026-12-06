@@ -1,0 +1,30 @@
+{
+  "observation_id": "1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9",
+  "camera_id": "cam-labtek-5-b1",
+  "observed_at": "2026-12-06T02:15:00Z",
+  "slots": [
+    {
+      "slot_id": "labtek-5-b1-a01",
+      "occupied": true,
+      "confidence": 0.93
+    },
+    {
+      "slot_id": "labtek-5-b1-a02",
+      "occupied": false,
+      "confidence": 0.88
+    }
+  ],
+  "unmatched_tracks": [
+    {
+      "track_id": "trk-0042",
+      "first_seen_at": "2026-12-06T02:13:40Z",
+      "bbox": {
+        "x": 412,
+        "y": 280,
+        "width": 180,
+        "height": 96
+      },
+      "confidence": 0.81
+    }
+  ]
+}

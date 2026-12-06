@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/imbalance-report.schema.json",
+  "title": "ImbalanceReport",
+  "description": "K2: population standard deviation of occupancy across lots per interval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "from",
+    "to",
+    "interval_minutes",
+    "points",
+    "mean_stddev_occupancy_pct"
+  ],
+  "properties": {
+    "from": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "to": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "interval_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bucket_start",
+          "stddev_occupancy_pct",
+          "lot_count"
+        ],
+        "properties": {
+          "bucket_start": {
+            "$ref": "../common/timestamp.schema.json"
+          },
+          "stddev_occupancy_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lot_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "mean_stddev_occupancy_pct": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "from": "2026-12-01T00:00:00Z",
+      "to": "2026-12-01T00:10:00Z",
+      "interval_minutes": 5,
+      "points": [
+        {
+          "bucket_start": "2026-12-01T00:00:00Z",
+          "stddev_occupancy_pct": 21.4,
+          "lot_count": 4
+        },
+        {
+          "bucket_start": "2026-12-01T00:05:00Z",
+          "stddev_occupancy_pct": 19.8,
+          "lot_count": 4
+        }
+      ],
+      "mean_stddev_occupancy_pct": 20.6
+    }
+  ]
+}

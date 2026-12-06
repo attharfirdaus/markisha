@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/officer-patch.schema.json",
+  "title": "OfficerPatch",
+  "description": "Partial update of an officer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "name": {
+      "$ref": "./officer.schema.json#/properties/name"
+    },
+    "phone_e164": {
+      "$ref": "./officer.schema.json#/properties/phone_e164"
+    },
+    "role": {
+      "$ref": "./officer.schema.json#/properties/role"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "role": "gate"
+    }
+  ]
+}

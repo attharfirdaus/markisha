@@ -1,0 +1,10 @@
+{
+  "id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
+  "incident_id": "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57",
+  "officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+  "channel": "whatsapp",
+  "sent_at": "2026-12-06T02:13:15Z",
+  "delivered_at": "2026-12-06T02:13:17Z",
+  "acknowledged_at": null,
+  "resolved_at": null
+}

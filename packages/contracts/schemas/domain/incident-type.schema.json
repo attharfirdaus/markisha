@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/incident-type.schema.json",
+  "title": "IncidentType",
+  "description": "`outside_marking` (F-02), `lot_full` (F-06), `event_early_warning` (F-10).",
+  "type": "string",
+  "enum": [
+    "outside_marking",
+    "lot_full",
+    "event_early_warning"
+  ],
+  "examples": [
+    "outside_marking"
+  ]
+}

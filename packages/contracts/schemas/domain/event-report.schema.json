@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/event-report.schema.json",
+  "title": "EventReport",
+  "description": "Post-event report (F-11). `vehicles_entered_after_full` is null while no gate-log source exists (OQ-7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "generated_at",
+    "pockets",
+    "alternatives",
+    "early_warnings",
+    "vehicles_entered_after_full"
+  ],
+  "properties": {
+    "event_id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "generated_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "pockets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lot_id",
+          "threshold_reached_at",
+          "full_at"
+        ],
+        "properties": {
+          "lot_id": {
+            "$ref": "../common/lot-id.schema.json"
+          },
+          "threshold_reached_at": {
+            "anyOf": [
+              {
+                "$ref": "../common/timestamp.schema.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full_at": {
+            "anyOf": [
+              {
+                "$ref": "../common/timestamp.schema.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lot_id",
+          "avg_occupancy_pct",
+          "max_occupancy_pct"
+        ],
+        "properties": {
+          "lot_id": {
+            "$ref": "../common/lot-id.schema.json"
+          },
+          "avg_occupancy_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_occupancy_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "early_warnings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "median_ack_seconds"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median_ack_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "vehicles_entered_after_full": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "event_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+      "generated_at": "2026-12-12T08:00:00Z",
+      "pockets": [
+        {
+          "lot_id": "aula-timur",
+          "threshold_reached_at": "2026-12-12T00:40:00Z",
+          "full_at": "2026-12-12T00:55:00Z"
+        }
+      ],
+      "alternatives": [
+        {
+          "lot_id": "labtek-8",
+          "avg_occupancy_pct": 81.2,
+          "max_occupancy_pct": 100
+        }
+      ],
+      "early_warnings": {
+        "count": 2,
+        "median_ack_seconds": 75
+      },
+      "vehicles_entered_after_full": null
+    }
+  ]
+}

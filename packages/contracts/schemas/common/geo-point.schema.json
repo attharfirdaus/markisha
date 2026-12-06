@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/common/geo-point.schema.json",
+  "title": "GeoPoint",
+  "description": "WGS84 coordinate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lat",
+    "lng"
+  ],
+  "properties": {
+    "lat": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "lng": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    }
+  },
+  "examples": [
+    {
+      "lat": -6.8915,
+      "lng": 107.6107
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/slot.schema.json",
+  "title": "Slot",
+  "description": "Parking slot drawn as a polygon on its block's camera frame.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "block_id",
+    "code",
+    "polygon",
+    "is_reserved",
+    "reserved_label"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "block_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "polygon": {
+      "$ref": "../common/polygon.schema.json"
+    },
+    "is_reserved": {
+      "type": "boolean"
+    },
+    "reserved_label": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "e.g. 'Dekan'. Reserved slots are excluded from public capacity (OQ-2)."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "labtek-5-b1-a01",
+      "block_id": "labtek-5-b1",
+      "code": "A01",
+      "polygon": [
+        [
+          120,
+          340
+        ],
+        [
+          260,
+          340
+        ],
+        [
+          270,
+          520
+        ],
+        [
+          110,
+          520
+        ]
+      ],
+      "is_reserved": false,
+      "reserved_label": null
+    }
+  ]
+}

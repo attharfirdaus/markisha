@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/common/uuid.schema.json",
+  "title": "Uuid",
+  "description": "UUID identifier (incidents, notifications, observations, events, officers, shifts).",
+  "type": "string",
+  "format": "uuid",
+  "examples": [
+    "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57"
+  ]
+}

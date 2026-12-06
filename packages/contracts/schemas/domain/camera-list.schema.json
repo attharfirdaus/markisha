@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/camera-list.schema.json",
+  "title": "CameraList",
+  "description": "One page of Camera items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "page"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./camera.schema.json"
+      }
+    },
+    "page": {
+      "$ref": "../common/page-info.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "cam-labtek-5-b1",
+          "block_id": "labtek-5-b1",
+          "source": {
+            "type": "rtsp",
+            "uri": "rtsp://10.0.0.21/stream1"
+          },
+          "last_seen_at": "2026-12-06T02:15:00Z",
+          "health": "online"
+        }
+      ],
+      "page": {
+        "next_cursor": null,
+        "limit": 50
+      }
+    }
+  ]
+}

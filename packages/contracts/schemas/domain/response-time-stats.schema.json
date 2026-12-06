@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/response-time-stats.schema.json",
+  "title": "ResponseTimeStats",
+  "description": "K1: median(`acknowledged_at` - `Incident.started_at`). K5: median(`resolved_at` - `acknowledged_at`). K10: median gate-officer acknowledgement of `event_early_warning`. Null when there is no data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "incident_count",
+    "k1_median_ack_seconds",
+    "k5_median_resolve_seconds",
+    "k10_median_gate_ack_seconds"
+  ],
+  "properties": {
+    "incident_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "k1_median_ack_seconds": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "k5_median_resolve_seconds": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "k10_median_gate_ack_seconds": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "incident_count": 12,
+      "k1_median_ack_seconds": 240,
+      "k5_median_resolve_seconds": 600,
+      "k10_median_gate_ack_seconds": null
+    }
+  ]
+}

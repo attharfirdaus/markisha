@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+      "name": "Petugas Contoh",
+      "phone_e164": "+620000000000",
+      "role": "patrol"
+    }
+  ],
+  "page": {
+    "next_cursor": null,
+    "limit": 50
+  }
+}

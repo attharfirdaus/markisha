@@ -1,0 +1,45 @@
+name: contracts
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install detector dependencies
+        run: uv sync --locked
+        working-directory: services/detector
+
+      - name: Lint OpenAPI
+        run: pnpm contracts:lint
+
+      - name: Validate schemas and examples
+        run: pnpm contracts:validate
+
+      - name: Generated code is up to date
+        run: pnpm contracts:check
+
+      - name: API test
+        run: pnpm --filter @markisha/api test
+
+      - name: Detector test
+        run: uv run pytest
+        working-directory: services/detector

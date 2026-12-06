@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/camera.schema.json",
+  "title": "Camera",
+  "description": "Camera covering one block. `last_seen_at` and `health` are server-managed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "block_id",
+    "source",
+    "last_seen_at",
+    "health"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "block_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "uri"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "rtsp",
+            "http",
+            "file"
+          ]
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      }
+    },
+    "last_seen_at": {
+      "anyOf": [
+        {
+          "$ref": "../common/timestamp.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "health": {
+      "type": "string",
+      "enum": [
+        "online",
+        "offline",
+        "unknown"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "cam-labtek-5-b1",
+      "block_id": "labtek-5-b1",
+      "source": {
+        "type": "rtsp",
+        "uri": "rtsp://10.0.0.21/stream1"
+      },
+      "last_seen_at": "2026-12-06T02:15:00Z",
+      "health": "online"
+    }
+  ]
+}

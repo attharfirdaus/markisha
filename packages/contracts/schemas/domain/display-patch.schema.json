@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/display-patch.schema.json",
+  "title": "DisplayPatch",
+  "description": "Partial update of a display.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "name": {
+      "$ref": "./display.schema.json#/properties/name"
+    },
+    "lots": {
+      "$ref": "./display.schema.json#/properties/lots"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "name": "Layar gerbang utara (baru)"
+    }
+  ]
+}

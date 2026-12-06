@@ -1,0 +1,23 @@
+{
+  "event_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "generated_at": "2026-12-12T08:00:00Z",
+  "pockets": [
+    {
+      "lot_id": "aula-timur",
+      "threshold_reached_at": "2026-12-12T00:40:00Z",
+      "full_at": "2026-12-12T00:55:00Z"
+    }
+  ],
+  "alternatives": [
+    {
+      "lot_id": "labtek-8",
+      "avg_occupancy_pct": 81.2,
+      "max_occupancy_pct": 100
+    }
+  ],
+  "early_warnings": {
+    "count": 2,
+    "median_ack_seconds": 75
+  },
+  "vehicles_entered_after_full": null
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/response-times-report.schema.json",
+  "title": "ResponseTimesReport",
+  "description": "Officer response times overall and per lot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "from",
+    "to",
+    "overall",
+    "by_lot"
+  ],
+  "properties": {
+    "from": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "to": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "overall": {
+      "$ref": "./response-time-stats.schema.json"
+    },
+    "by_lot": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lot_id",
+          "stats"
+        ],
+        "properties": {
+          "lot_id": {
+            "$ref": "../common/lot-id.schema.json"
+          },
+          "stats": {
+            "$ref": "./response-time-stats.schema.json"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "from": "2026-11-08T00:00:00Z",
+      "to": "2026-12-06T00:00:00Z",
+      "overall": {
+        "incident_count": 12,
+        "k1_median_ack_seconds": 240,
+        "k5_median_resolve_seconds": 600,
+        "k10_median_gate_ack_seconds": null
+      },
+      "by_lot": [
+        {
+          "lot_id": "labtek-5",
+          "stats": {
+            "incident_count": 12,
+            "k1_median_ack_seconds": 240,
+            "k5_median_resolve_seconds": 600,
+            "k10_median_gate_ack_seconds": null
+          }
+        }
+      ]
+    }
+  ]
+}

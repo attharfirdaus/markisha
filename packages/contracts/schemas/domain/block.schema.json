@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/block.schema.json",
+  "title": "Block",
+  "description": "Camera-covered block inside a lot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "lot_id",
+    "name",
+    "camera_id"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "lot_id": {
+      "$ref": "../common/lot-id.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "camera_id": {
+      "anyOf": [
+        {
+          "$ref": "../common/slug.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "labtek-5-b1",
+      "lot_id": "labtek-5",
+      "name": "Blok 1 (utara)",
+      "camera_id": "cam-labtek-5-b1"
+    }
+  ]
+}

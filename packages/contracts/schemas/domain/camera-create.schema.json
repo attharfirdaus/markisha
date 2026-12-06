@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/camera-create.schema.json",
+  "title": "CameraCreate",
+  "description": "Register a camera.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "block_id",
+    "source"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "./camera.schema.json#/properties/id"
+    },
+    "block_id": {
+      "$ref": "./camera.schema.json#/properties/block_id"
+    },
+    "source": {
+      "$ref": "./camera.schema.json#/properties/source"
+    }
+  },
+  "examples": [
+    {
+      "id": "cam-labtek-8-b1",
+      "block_id": "labtek-8-b1",
+      "source": {
+        "type": "file",
+        "uri": "/data/recordings/labtek-8.mp4"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+# These operations have no client-error case: no parameters, no body.
+openapi/openapi.yaml:
+  operation-4xx-response:
+    - '#/paths/~1health/get/responses'
+    - '#/paths/~1public~1event-mode/get/responses'
+    - '#/paths/~1public~1stream/get/responses'

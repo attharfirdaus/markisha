@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/ingest/slot-observation-batch.schema.json",
+  "title": "SlotObservationBatch",
+  "description": "Debounced slot states plus cars that match no slot, from one camera. Also the camera heartbeat (arrays may be empty). Idempotent on `observation_id` (N-09).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "observation_id",
+    "camera_id",
+    "observed_at",
+    "slots",
+    "unmatched_tracks"
+  ],
+  "properties": {
+    "observation_id": {
+      "$ref": "../common/uuid.schema.json"
+    },
+    "camera_id": {
+      "$ref": "../common/slug.schema.json"
+    },
+    "observed_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot_id",
+          "occupied",
+          "confidence"
+        ],
+        "properties": {
+          "slot_id": {
+            "$ref": "../common/slug.schema.json"
+          },
+          "occupied": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "unmatched_tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "track_id",
+          "first_seen_at",
+          "bbox",
+          "confidence"
+        ],
+        "properties": {
+          "track_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "first_seen_at": {
+            "$ref": "../common/timestamp.schema.json"
+          },
+          "bbox": {
+            "$ref": "../common/bounding-box.schema.json"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "observation_id": "1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9",
+      "camera_id": "cam-labtek-5-b1",
+      "observed_at": "2026-12-06T02:15:00Z",
+      "slots": [
+        {
+          "slot_id": "labtek-5-b1-a01",
+          "occupied": true,
+          "confidence": 0.93
+        },
+        {
+          "slot_id": "labtek-5-b1-a02",
+          "occupied": false,
+          "confidence": 0.88
+        }
+      ],
+      "unmatched_tracks": [
+        {
+          "track_id": "trk-0042",
+          "first_seen_at": "2026-12-06T02:13:40Z",
+          "bbox": {
+            "x": 412,
+            "y": 280,
+            "width": 180,
+            "height": 96
+          },
+          "confidence": 0.81
+        }
+      ]
+    }
+  ]
+}

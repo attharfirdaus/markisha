@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/event-alternative.schema.json",
+  "title": "EventAlternative",
+  "description": "Alternative parking set by UPT K3L, not chosen by the system (RB-13). Either an internal lot (`lot_id`, shown with live status) or an external location shown as text only (e.g. Sabuga).",
+  "oneOf": [
+    {
+      "title": "InternalAlternative",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lot_id"
+      ],
+      "properties": {
+        "lot_id": {
+          "$ref": "../common/lot-id.schema.json"
+        }
+      }
+    },
+    {
+      "title": "ExternalAlternative",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "lot_id": "labtek-8"
+    }
+  ]
+}

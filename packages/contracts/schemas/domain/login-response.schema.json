@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/login-response.schema.json",
+  "title": "LoginResponse",
+  "description": "JWT for the dashboard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "access_token",
+    "token_type",
+    "expires_at",
+    "roles"
+  ],
+  "properties": {
+    "access_token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192
+    },
+    "token_type": {
+      "type": "string",
+      "enum": [
+        "Bearer"
+      ]
+    },
+    "expires_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "head_security",
+          "upt_k3l",
+          "leadership",
+          "system_admin"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "examples": [
+    {
+      "access_token": "eyJhbGciOiJIUzI1NiJ9.PLACEHOLDER.PLACEHOLDER",
+      "token_type": "Bearer",
+      "expires_at": "2026-12-06T10:15:00Z",
+      "roles": [
+        "upt_k3l"
+      ]
+    }
+  ]
+}

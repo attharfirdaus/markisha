@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/lot-list.schema.json",
+  "title": "LotList",
+  "description": "One page of Lot items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "page"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./lot.schema.json"
+      }
+    },
+    "page": {
+      "$ref": "../common/page-info.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "labtek-5",
+          "name": "Labtek V",
+          "kind": "faculty_lot",
+          "location": {
+            "lat": -6.8907,
+            "lng": 107.6101
+          },
+          "capacity_official": 40,
+          "is_active": true
+        }
+      ],
+      "page": {
+        "next_cursor": null,
+        "limit": 50
+      }
+    }
+  ]
+}

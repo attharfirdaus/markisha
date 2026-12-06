@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/lot.schema.json",
+  "title": "Lot",
+  "description": "Configured parking lot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "location",
+    "capacity_official",
+    "is_active"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common/lot-id.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "kind": {
+      "$ref": "./lot-kind.schema.json"
+    },
+    "location": {
+      "$ref": "../common/geo-point.schema.json"
+    },
+    "capacity_official": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Official capacity from the UPT K3L list."
+    },
+    "is_active": {
+      "type": "boolean"
+    }
+  },
+  "examples": [
+    {
+      "id": "labtek-5",
+      "name": "Labtek V",
+      "kind": "faculty_lot",
+      "location": {
+        "lat": -6.8907,
+        "lng": 107.6101
+      },
+      "capacity_official": 40,
+      "is_active": true
+    }
+  ]
+}

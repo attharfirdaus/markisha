@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/shift-assignment-list.schema.json",
+  "title": "ShiftAssignmentList",
+  "description": "One page of ShiftAssignment items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "page"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "./shift-assignment.schema.json"
+      }
+    },
+    "page": {
+      "$ref": "../common/page-info.schema.json"
+    }
+  },
+  "examples": [
+    {
+      "data": [
+        {
+          "id": "5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f7a8b9",
+          "officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+          "lot_ids": [
+            "labtek-5",
+            "labtek-8"
+          ],
+          "starts_at": "2026-12-06T00:00:00Z",
+          "ends_at": "2026-12-06T08:00:00Z"
+        }
+      ],
+      "page": {
+        "next_cursor": null,
+        "limit": 50
+      }
+    }
+  ]
+}

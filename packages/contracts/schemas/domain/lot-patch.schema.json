@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/lot-patch.schema.json",
+  "title": "LotPatch",
+  "description": "Partial update of a lot. `id` is immutable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "name": {
+      "$ref": "./lot.schema.json#/properties/name"
+    },
+    "kind": {
+      "$ref": "./lot.schema.json#/properties/kind"
+    },
+    "location": {
+      "$ref": "./lot.schema.json#/properties/location"
+    },
+    "capacity_official": {
+      "$ref": "./lot.schema.json#/properties/capacity_official"
+    },
+    "is_active": {
+      "$ref": "./lot.schema.json#/properties/is_active"
+    }
+  },
+  "minProperties": 1,
+  "examples": [
+    {
+      "capacity_official": 42
+    }
+  ]
+}

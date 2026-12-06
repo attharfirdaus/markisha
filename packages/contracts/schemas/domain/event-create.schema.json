@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/event-create.schema.json",
+  "title": "EventCreate",
+  "description": "Register an event. `announce_from` defaults to `starts_at` minus `event_announce_days_before`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "starts_at",
+    "ends_at",
+    "affected_lot_ids",
+    "alternatives"
+  ],
+  "properties": {
+    "name": {
+      "$ref": "./event.schema.json#/properties/name"
+    },
+    "starts_at": {
+      "$ref": "./event.schema.json#/properties/starts_at"
+    },
+    "ends_at": {
+      "$ref": "./event.schema.json#/properties/ends_at"
+    },
+    "affected_lot_ids": {
+      "$ref": "./event.schema.json#/properties/affected_lot_ids"
+    },
+    "alternatives": {
+      "$ref": "./event.schema.json#/properties/alternatives"
+    },
+    "announce_from": {
+      "$ref": "./event.schema.json#/properties/announce_from"
+    }
+  },
+  "examples": [
+    {
+      "name": "Wisuda Oktober",
+      "starts_at": "2026-12-12T01:00:00Z",
+      "ends_at": "2026-12-12T07:00:00Z",
+      "affected_lot_ids": [
+        "aula-timur",
+        "aula-barat"
+      ],
+      "alternatives": [
+        {
+          "lot_id": "labtek-8"
+        },
+        {
+          "label": "Sabuga",
+          "note": "Di luar area kajian; jalan kaki ±10 menit."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Wisuda Oktober",
+  "starts_at": "2026-12-12T01:00:00Z",
+  "ends_at": "2026-12-12T07:00:00Z",
+  "affected_lot_ids": [
+    "aula-timur",
+    "aula-barat"
+  ],
+  "alternatives": [
+    {
+      "lot_id": "labtek-8"
+    },
+    {
+      "label": "Sabuga",
+      "note": "Di luar area kajian; jalan kaki ±10 menit."
+    }
+  ]
+}
