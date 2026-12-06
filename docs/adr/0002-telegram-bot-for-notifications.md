@@ -15,8 +15,8 @@ the signed acknowledge/resolve links, and no phone-number risk.
 ## Decision
 
 1. **The MVP notification channel is a Telegram bot** using the Telegram Bot API. The channel stays
-   behind the `NotificationChannel` adapter interface, so a later WhatsApp adapter can be added
-   without touching the incident logic.
+   behind the `TelegramAdapter` interface, so a later WhatsApp adapter can be added without touching
+   the incident logic.
 2. **Contract change (0.2.0, breaking):** `Notification.channel` becomes `telegram`, and
    `WhatsAppOutbound` is replaced by `TelegramOutbound`:
    - `chat_id` (the officer's Telegram chat, stored server-side; negative for groups)
