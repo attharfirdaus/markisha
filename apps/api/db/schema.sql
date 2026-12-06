@@ -62,6 +62,7 @@ create table slot_observations (
   camera_id      text not null references cameras (id) on delete cascade,
   observed_at    timestamptz not null,
   payload        jsonb not null,
+  payload_hash   text not null,             -- canonical body hash: same id + different body is 409
   received_at    timestamptz not null default now()
 );
 create index slot_observations_camera_idx on slot_observations (camera_id, observed_at desc);

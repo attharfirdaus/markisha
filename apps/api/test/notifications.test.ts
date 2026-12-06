@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../src/store/memory.ts";
+import type { TelegramOutbound } from "../src/domain/types.ts";
+import type { TelegramAdapter } from "../src/notifications/telegram.ts";
 import { auth, multipart, NOW, recordingApp, tokenFrom } from "./helpers.ts";
+
+class FailingTelegram implements TelegramAdapter {
+  async send(_message: TelegramOutbound): Promise<void> {
+    throw new Error("telegram down");
+  }
+}
 
 const URL = "/api/v1/ingest/cameras/cam-labtek-5-b1/violations";
 const PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
@@ -42,6 +50,9 @@ test("a violation creates an incident, a Telegram photo message and signed links
   assert.match(ack.incident_id, /^[0-9a-f-]{36}$/);
 
   assert.equal(telegram.sent.length, 1);
+  const stored = [...store.notifications.values()][0];
+  assert.ok(stored?.deliveredAt);
+
   const message = telegram.sent[0]!;
   assert.equal(message.kind, "violation");
   assert.equal(message.chat_id, "-100200300400");
@@ -111,6 +122,20 @@ test("a violation creates an incident, a Telegram photo message and signed links
     url: `/api/v1/officer/photos/${ack.incident_id}?token=${photoToken}`,
   });
   assert.equal(gone.statusCode, 404);
+  await app.close();
+});
+
+test("a Telegram failure does not fail ingest and leaves delivered_at null", async () => {
+  const store = new MemoryStore(NOW);
+  const { app } = recordingApp({ store, telegram: new FailingTelegram() });
+
+  const res = await postViolation(app, "trk-failing");
+  assert.equal(res.statusCode, 200);
+  assert.ok((res.json() as { incident_id: string }).incident_id);
+
+  const notifications = [...store.notifications.values()];
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0]?.deliveredAt, null);
   await app.close();
 });
 

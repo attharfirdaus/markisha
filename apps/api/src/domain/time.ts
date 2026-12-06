@@ -18,7 +18,3 @@ export function latestWire(a: string | null, b: string | null): string | null {
   if (bm === null) return a;
   return am >= bm ? a : b;
 }
-
-export function addSeconds(date: Date, seconds: number): Date {
-  return new Date(date.getTime() + seconds * 1000);
-}

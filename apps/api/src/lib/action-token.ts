@@ -13,7 +13,7 @@ function signature(secret: string, notificationId: string, action: Action, expir
     .digest("base64url");
 }
 
-/** Signed, expiring action token embedded in WhatsApp links (OQ-4). */
+/** Signed, expiring action token embedded in Telegram action links (OQ-4). */
 export function signAction(
   secret: string,
   notificationId: string,

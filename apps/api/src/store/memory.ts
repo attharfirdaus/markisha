@@ -431,7 +431,7 @@ export class MemoryStore {
       officerId,
       channel: "telegram",
       sentAt: at,
-      deliveredAt: at,
+      deliveredAt: null,
       acknowledgedAt: null,
       resolvedAt: null,
     };

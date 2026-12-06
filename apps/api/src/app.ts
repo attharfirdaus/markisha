@@ -46,7 +46,19 @@ function ingestAuthFromEnv(options: BuildOptions): IngestAuth {
     options.ingestToken ??
     process.env.MARKISHA_INGEST_TOKEN ??
     (process.env.NODE_ENV === "production" ? "" : "dev-ingest-token");
+  if (!token && !cameraTokens && process.env.NODE_ENV === "production") {
+    throw new Error("MARKISHA_INGEST_TOKEN or MARKISHA_INGEST_TOKENS is required in production.");
+  }
   return { token, cameraTokens };
+}
+
+function actionSecretFromEnv(options: BuildOptions): string {
+  const secret = options.actionSecret ?? process.env.MARKISHA_ACTION_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("MARKISHA_ACTION_SECRET is required in production.");
+  }
+  return "dev-action-secret";
 }
 
 export function buildApp(options: BuildOptions = {}) {
@@ -64,7 +76,7 @@ export function buildApp(options: BuildOptions = {}) {
     thresholds: options.thresholds ?? DEFAULT_THRESHOLDS,
     ingestAuth: ingestAuthFromEnv(options),
     telegram,
-    actionSecret: options.actionSecret ?? process.env.MARKISHA_ACTION_SECRET ?? "dev-action-secret",
+    actionSecret: actionSecretFromEnv(options),
     baseUrl: options.baseUrl ?? process.env.MARKISHA_PUBLIC_BASE_URL ?? "http://localhost:3001",
     usedActionTokens: new Set<string>(),
   };

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Deps } from "../deps.ts";
-import type { IngestAck } from "../domain/types.ts";
+import type { IngestAck, NotificationRecord, TelegramOutbound } from "../domain/types.ts";
 import { toWire } from "../domain/time.ts";
 import { signAction } from "../lib/action-token.ts";
 import { authenticateIngest } from "../lib/auth.ts";
@@ -31,6 +31,24 @@ function ack(now: Date, duplicate: boolean, incidentId: string | null): IngestAc
   return { received_at: toWire(now), duplicate, incident_id: incidentId };
 }
 
+/**
+ * Delivery is best effort: the incident and notification are already persisted, so a Telegram
+ * failure must not turn a successful ingest into a 500 (the detector would retry with the same
+ * observation_id and the duplicate would never be resent).
+ */
+async function deliver(
+  deps: Deps,
+  notification: NotificationRecord,
+  message: TelegramOutbound,
+): Promise<void> {
+  try {
+    await deps.telegram.send(message);
+    notification.deliveredAt = toWire(deps.now());
+  } catch {
+    console.error(`Telegram delivery failed for notification ${notification.id}`);
+  }
+}
+
 async function notifyLotFull(
   deps: Deps,
   cameraId: string,
@@ -52,7 +70,9 @@ async function notifyLotFull(
   const officer = deps.store.officerOnDuty(lot.id, now);
   if (officer) {
     const notification = deps.store.createNotification(incident.id, officer.id, toWire(now));
-    await deps.telegram.send(
+    await deliver(
+      deps,
+      notification,
       lotFullMessage({ notification, officer, incident, lot, ctx: messageContext(deps) }),
     );
   }
@@ -230,7 +250,9 @@ export function registerIngestRoutes(app: FastifyInstance, deps: Deps): void {
         const notification = deps.store.createNotification(incident.id, officer.id, toWire(now));
         const signedPhoto = signAction(deps.actionSecret, incident.id, "photo", now);
         const photoUrl = `${deps.baseUrl}${BASE}/officer/photos/${incident.id}?token=${signedPhoto.token}`;
-        await deps.telegram.send(
+        await deliver(
+          deps,
+          notification,
           violationMessage({
             notification,
             officer,
