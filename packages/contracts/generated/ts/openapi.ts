@@ -1701,7 +1701,7 @@ export interface components {
          *       "id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
          *       "incident_id": "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57",
          *       "officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
-         *       "channel": "whatsapp",
+         *       "channel": "telegram",
          *       "sent_at": "2026-12-06T02:13:15Z",
          *       "delivered_at": "2026-12-06T02:13:17Z",
          *       "acknowledged_at": null,
@@ -1713,7 +1713,7 @@ export interface components {
             incident_id: components["schemas"]["Uuid"];
             officer_id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            channel: "whatsapp";
+            channel: "telegram";
             sent_at: components["schemas"]["Timestamp"];
             delivered_at: components["schemas"]["Timestamp"] | null;
             acknowledged_at: components["schemas"]["Timestamp"] | null;
@@ -1823,7 +1823,7 @@ export interface components {
          *         "id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
          *         "incident_id": "7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57",
          *         "officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
-         *         "channel": "whatsapp",
+         *         "channel": "telegram",
          *         "sent_at": "2026-12-06T02:13:15Z",
          *         "delivered_at": "2026-12-06T02:13:17Z",
          *         "acknowledged_at": null,
@@ -2555,27 +2555,31 @@ export interface components {
             data: components["schemas"]["LotSnapshot"];
         };
         /**
-         * WhatsAppOutbound
-         * @description Payload handed to the WhatsApp adapter. `notification_id` lets the adapter report delivery. A `violation` must carry `photo_ref` (F-05).
+         * TelegramOutbound
+         * @description Payload handed to the Telegram bot adapter. `notification_id` lets the adapter report delivery. A `violation` must carry `photo_url` (F-05).
          * @example {
          *       "notification_id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
          *       "kind": "violation",
          *       "recipient_officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+         *       "chat_id": "-100200300400",
          *       "text": "Mobil di luar marka: Labtek V, Blok 1 (utara), sejak 09.10 WIB.",
-         *       "photo_ref": "photos/7d4f2a3e.jpg",
+         *       "photo_url": "https://api.markisha.local/api/v1/officer/photos/7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57?token=PLACEHOLDER",
          *       "action_links": {
-         *         "acknowledge": "https://markisha.local/o/3b9e6c1d/ack?token=PLACEHOLDER",
-         *         "resolve": "https://markisha.local/o/3b9e6c1d/resolve?token=PLACEHOLDER"
+         *         "acknowledge": "https://api.markisha.local/api/v1/officer/notifications/3b9e6c1d/acknowledge?token=PLACEHOLDER",
+         *         "resolve": "https://api.markisha.local/api/v1/officer/notifications/3b9e6c1d/resolve?token=PLACEHOLDER"
          *       }
          *     }
          */
-        WhatsAppOutbound: {
+        TelegramOutbound: {
             notification_id: components["schemas"]["Uuid"];
             /** @enum {string} */
             kind: "violation" | "lot_full" | "event_early_warning";
             recipient_officer_id: components["schemas"]["Uuid"];
+            /** @description Telegram chat ID of the recipient officer (negative for groups). */
+            chat_id: string;
             text: string;
-            photo_ref?: string | null;
+            /** @description Short-lived signed URL the bot can pass to Telegram `sendPhoto`. */
+            photo_url?: string | null;
             action_links: {
                 /** Format: uri */
                 acknowledge: string;

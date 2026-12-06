@@ -609,7 +609,7 @@ class LotStatus(StrEnum):
 
 
 class NotificationChannel(StrEnum):
-    whatsapp = "whatsapp"
+    telegram = "telegram"
 
 
 class Notification(BaseModel):
@@ -1202,17 +1202,13 @@ class ViolationReport(BaseModel):
     confidence: Annotated[float, Field(ge=0.0, le=1.0)]
 
 
-class WhatsAppOutboundKind(StrEnum):
+class TelegramOutboundKind(StrEnum):
     violation = "violation"
     lot_full = "lot_full"
     event_early_warning = "event_early_warning"
 
 
-class WhatsAppOutboundPhotoRef(RootModel[str]):
-    root: Annotated[str, Field(max_length=512, min_length=1)]
-
-
-class WhatsAppOutboundActionLinks(BaseModel):
+class TelegramOutboundActionLinks(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -1220,9 +1216,9 @@ class WhatsAppOutboundActionLinks(BaseModel):
     resolve: AnyUrl | None = None
 
 
-class WhatsAppOutbound(BaseModel):
+class TelegramOutbound(BaseModel):
     """
-    Payload handed to the WhatsApp adapter. `notification_id` lets the adapter report delivery. A `violation` must carry `photo_ref` (F-05).
+    Payload handed to the Telegram bot adapter. `notification_id` lets the adapter report delivery. A `violation` must carry `photo_url` (F-05).
     """
 
     model_config = ConfigDict(
@@ -1234,16 +1230,23 @@ class WhatsAppOutbound(BaseModel):
     """
     UUID identifier (incidents, notifications, observations, events, officers, shifts).
     """
-    kind: WhatsAppOutboundKind
+    kind: TelegramOutboundKind
     recipient_officer_id: Annotated[
         UUID, Field(examples=["7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57"], title="Uuid")
     ]
     """
     UUID identifier (incidents, notifications, observations, events, officers, shifts).
     """
+    chat_id: Annotated[str, Field(max_length=64, min_length=1)]
+    """
+    Telegram chat ID of the recipient officer (negative for groups).
+    """
     text: Annotated[str, Field(max_length=4096, min_length=1)]
-    photo_ref: WhatsAppOutboundPhotoRef | None = None
-    action_links: WhatsAppOutboundActionLinks
+    photo_url: AnyUrl | None = None
+    """
+    Short-lived signed URL the bot can pass to Telegram `sendPhoto`.
+    """
+    action_links: TelegramOutboundActionLinks
 
 
 class SourceType(StrEnum):

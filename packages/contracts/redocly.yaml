@@ -3,7 +3,7 @@ extends:
 rules:
   # Internal university project; no license chosen yet.
   info-license: off
-  # SSE and WhatsApp schemas are contract-only (not HTTP bodies) but must ship in the bundle.
+  # SSE and Telegram schemas are contract-only (not HTTP bodies) but must ship in the bundle.
   no-unused-components: off
   # Schema `examples` are validated by Ajv in 2020-12 mode (scripts/validate.mjs). Redocly's validator
   # cannot resolve `$id`-relative pointer refs such as `./event.schema.json#/properties/id`.
