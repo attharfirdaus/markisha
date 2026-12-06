@@ -3,6 +3,14 @@
 Versions follow `info.version` in `openapi/openapi.yaml`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Until 1.0.0, a minor bump may break clients; say so under **Breaking**.
 
+## [0.2.0] — 2026-12-06
+
+### Changed (BE-03)
+
+- **Breaking:** the notification channel is `telegram`; `WhatsAppOutbound` is replaced by
+  `TelegramOutbound` (`chat_id`, `photo_url`, action links).
+- PRD §5/§8/§10/§15 and ADR 0002 record the pivot from WhatsApp to a Telegram bot for the MVP.
+
 ## [0.1.0] — 2026-12-06
 
 ### Added (CORE-01)

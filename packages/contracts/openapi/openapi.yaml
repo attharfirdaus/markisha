@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Markisha API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contract for Markisha, the smart-parking system for ITB Ganesha faculty lots (see docs/PRD.md).
 
@@ -28,7 +28,7 @@ tags:
   - name: ingest
     description: Detector service to API. Bearer token per camera/device, revocable.
   - name: officer
-    description: Officer actions from signed, single-use, expiring WhatsApp links (OQ-4).
+    description: Officer actions from signed, single-use, expiring Telegram action links (OQ-4).
   - name: admin
     description: Dashboard for UPT K3L, head of security, leadership and system admin (Module C).
   - name: auth
@@ -1191,7 +1191,7 @@ components:
       type: apiKey
       in: query
       name: token
-      description: Signed, single-use, expiring token embedded in WhatsApp action links (OQ-4).
+      description: Signed, single-use, expiring token embedded in Telegram action links (OQ-4).
     bearerAuth:
       type: http
       scheme: bearer
@@ -1376,5 +1376,5 @@ components:
     # events (SSE payloads)
     EventModeUpdated: { $ref: "../schemas/events/event-mode-updated.schema.json" }
     LotSnapshotUpdated: { $ref: "../schemas/events/lot-snapshot-updated.schema.json" }
-    # messages (WhatsApp adapter)
-    WhatsAppOutbound: { $ref: "../schemas/messages/whatsapp-outbound.schema.json" }
+    # messages (Telegram bot adapter)
+    TelegramOutbound: { $ref: "../schemas/messages/telegram-outbound.schema.json" }

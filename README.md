@@ -1,7 +1,7 @@
 # Markisha
 
 Smart parking for ITB Ganesha faculty lots: camera-based slot detection, a public availability web
-and screens, WhatsApp notifications for officers, and a dashboard for UPT K3L.
+and screens, Telegram notifications for officers, and a dashboard for UPT K3L.
 Requirements live in [docs/PRD.md](docs/PRD.md); architecture decisions in [docs/adr](docs/adr).
 
 This repository is a contract-first monorepo. `packages/contracts` is the single source of truth for
@@ -27,7 +27,7 @@ pnpm install
 cd services/detector && uv sync
 ```
 
-Optional local database (not used by the CORE-01 stubs):
+Optional local database (the API currently uses the in-memory repository):
 
 ```bash
 cp .env.example .env
@@ -49,7 +49,7 @@ Run from the repository root.
 | `pnpm contracts:gen` | Regenerates TypeScript types and Pydantic models from the bundled spec |
 | `pnpm contracts:check` | Regenerates into a temp dir; fails if committed generated code differs |
 | `pnpm --filter @markisha/api test` | API test (`node --test`) |
-| `pnpm --filter @markisha/api start` | API on `PORT` (default 3001), `GET /api/v1/health` |
+| `pnpm --filter @markisha/api start` | API on `PORT` (default 3001): health, public lots/display/SSE, ingest, officer actions |
 | `pnpm --filter web build` | Next.js production build |
 | `pnpm --filter web dev` | Next.js dev server |
 | `uv run pytest` (in `services/detector`) | Detector test |
@@ -58,7 +58,7 @@ Run from the repository root.
 ## Folder map
 
 ```
-apps/api/                 Fastify API (stub: GET /api/v1/health)
+apps/api/                 Fastify API: health, public lots/display/SSE, ingest, officer actions
 apps/web/                 Next.js App Router: / (public), /display/[displayId] (screen), /admin
   lib/api.ts              Typed GET helper built on the generated contract types
 services/detector/        Python detector (uv); stub CLI only

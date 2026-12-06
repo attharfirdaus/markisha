@@ -1,0 +1,12 @@
+{
+  "notification_id": "3b9e6c1d-8a2f-4d7e-b5c4-0f1e2d3c4b5a",
+  "kind": "violation",
+  "recipient_officer_id": "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d",
+  "chat_id": "-100200300400",
+  "text": "Mobil di luar marka: Labtek V, Blok 1 (utara), sejak 09.10 WIB.",
+  "photo_url": "https://api.markisha.local/api/v1/officer/photos/7d4f2a3e-1c5b-4e8a-9f0d-2b6c8e1a4d57?token=PLACEHOLDER",
+  "action_links": {
+    "acknowledge": "https://api.markisha.local/api/v1/officer/notifications/3b9e6c1d/acknowledge?token=PLACEHOLDER",
+    "resolve": "https://api.markisha.local/api/v1/officer/notifications/3b9e6c1d/resolve?token=PLACEHOLDER"
+  }
+}

@@ -23,7 +23,7 @@ Markisha memakai satu lapisan sensing (kamera per blok + computer vision) untuk 
 | Modul | Pengguna | Skala waktu | Fungsi |
 |---|---|---|---|
 | A. Pemandu | Pengemudi | Detik | Web publik (tanpa login) + layar di dalam area kampus: slot kosong per lot, warna status, prediksi saat tiba |
-| B. Penertiban | Satpam / petugas area | Menit | Notifikasi WhatsApp: mobil di luar marka (foto + lokasi) dan lot penuh |
+| B. Penertiban | Satpam / petugas area | Menit | Notifikasi Telegram: mobil di luar marka (foto + lokasi) dan lot penuh |
 | C. Tata kelola | UPT K3L, kepala satpam | Minggu–bulan | Dashboard utilisasi, rekap kejadian, waktu respons, konfigurasi |
 | Mode Acara | Semua | Hari → menit | Pengumuman H-3, lot alternatif, peringatan dini 90%, laporan acara |
 
@@ -52,7 +52,7 @@ Masalah inti: informasi kondisi lot tidak sampai ke pengemudi, satpam, dan UPT K
 | Peran (kode) | Akses | Tidak diberikan | Autentikasi **[Keputusan implementasi]** |
 |---|---|---|---|
 | Publik / pengemudi (`public`) | Daftar lot, slot kosong, warna, % okupansi, waktu pembaruan, prediksi saat tiba, kalender acara, lot alternatif | Gambar kamera, riwayat per jam, konfigurasi | Tanpa login |
-| Satpam / petugas area (`officer`) | Notifikasi WA untuk area tugasnya; tandai *diterima* dan *selesai* | Kamera langsung, dashboard, konfigurasi | Tautan aksi bertanda tangan (signed, sekali pakai, kedaluwarsa) di pesan WA |
+| Satpam / petugas area (`officer`) | Notifikasi Telegram untuk area tugasnya; tandai *diterima* dan *selesai* | Kamera langsung, dashboard, konfigurasi | Tautan aksi bertanda tangan (signed, sekali pakai, kedaluwarsa) di pesan Telegram |
 | Kepala satpam (`head_security`) | Rekap notifikasi & waktu respons per area; atur penerima per area & sif | Kapasitas, poligon, ambang | Login dashboard |
 | UPT K3L (`upt_k3l`) | Dashboard penuh, konfigurasi kapasitas/poligon/slot reserved/ambang, Mode Acara, kalender acara | Foto notifikasi yang sudah ditutup | Login dashboard |
 | Pimpinan (`leadership`) | Laporan berkala (read-only) | Konfigurasi, data mentah | Login dashboard |
@@ -65,9 +65,9 @@ Masalah inti: informasi kondisi lot tidak sampai ke pengemudi, satpam, dan UPT K
 
 | Fase | Isi |
 |---|---|
-| **MVP (pilot lot sampel)** | Deteksi okupansi per slot, deteksi pelanggaran, web publik + halaman layar dengan penanda data basi, notifikasi WA (foto + lokasi), dashboard utilisasi, Mode Acara dengan kalender diisi manual |
+| **MVP (pilot lot sampel)** | Deteksi okupansi per slot, deteksi pelanggaran, web publik + halaman layar dengan penanda data basi, notifikasi Telegram (foto + lokasi), dashboard utilisasi, Mode Acara dengan kalender diisi manual |
 | **Bila data cukup** | Prediksi okupansi saat tiba (minimal baseline historis) |
-| **Lanjutan** | Verifikasi ulang & eskalasi notifikasi, layar fisik di dalam kampus (izin UPT K3L), WhatsApp Business Platform resmi, integrasi log portal |
+| **Lanjutan** | Verifikasi ulang & eskalasi notifikasi, layar fisik di dalam kampus (izin UPT K3L), Telegram Bot API resmi, integrasi log portal |
 
 Lot sampel pilot **[Laporan §1.1]**: Labtek 5, Labtek 8 (lot fakultas), kantong Aula Timur, kantong Aula Barat.
 
@@ -105,7 +105,7 @@ Kode F-xx dan RB-xx mengikuti laporan **[Laporan §5.6, §5.7]**. Kriteria pener
 - **AC:** kamera ditutup / jaringan putus → status `unavailable` dalam ≤ 2 menit (U4, G1, G3).
 
 ### F-05 Notifikasi pelanggaran ke petugas area (B; RB-06, RB-09)
-- WA ke petugas yang sedang bertugas di area lot itu (sesuai jadwal sif), berisi foto area, nama lot & blok, waktu, tautan lokasi.
+- Telegram ke petugas yang sedang bertugas di area lot itu (sesuai jadwal sif), berisi foto area, nama lot & blok, waktu, tautan lokasi.
 - Petugas menandai *diterima* lalu *selesai*.
 - Saat Mode Acara pun, notifikasi pelanggaran tetap hanya ke satpam patroli, bukan petugas gerbang (RB-14).
 - **AC:** pesan berisi foto, lot, waktu, lokasi sampai ke petugas (U5).
@@ -128,7 +128,7 @@ Kode F-xx dan RB-xx mengikuti laporan **[Laporan §5.6, §5.7]**. Kriteria pener
 - Hari H (mulai 2 jam sebelum acara sampai selesai): kantong terdampak berlabel "Area acara"; lot alternatif diurutkan dari slot kosong terbanyak **[Laporan §5.3]**.
 
 ### F-10 Peringatan dini acara (RB-14, RB-15)
-- Saat okupansi kantong acara ≥ `event_warning_pct` (default 90%), WA ke petugas area **dan** petugas pos gerbang, dengan tombol/tautan konfirmasi diterima.
+- Saat okupansi kantong acara ≥ `event_warning_pct` (default 90%), Telegram ke petugas area **dan** petugas pos gerbang, dengan tombol/tautan konfirmasi diterima.
 - Maksimal satu pesan per kantong per `event_warning_cooldown_minutes` (default 15).
 - **AC:** pesan sampai ≤ 1 menit setelah ambang tercapai; tidak lebih dari satu pesan per 15 menit (U8).
 
@@ -189,7 +189,7 @@ Kamera per blok ──► detector (Python, YOLO pretrained, pencocokan poligon,
                          ▼
                     api (REST + SSE + notifier worker) ──► PostgreSQL (+ ekstensi time series nanti)
                      │         │              │
-                     │         │              └──► WhatsApp channel (adapter: library pilot / Business Platform)
+                     │         │              └──► Telegram bot channel (Bot API)
                      │         ▼
                      │     web: publik (/), layar (/display/:id), dashboard (/admin)
                      ▼
@@ -220,7 +220,7 @@ markisha/
 Alasan pilihan:
 
 - **Contract-first**: tiga bahasa/runtime (TS API, TS web, Python detector) berbagi satu kontrak; tim bisa paralel setelah CORE-01.
-- **OpenAPI 3.1** karena skemanya selaras dengan JSON Schema 2020-12, sehingga skema event non-HTTP (SSE, payload WA) bisa ditulis sekali dan direferensikan dari OpenAPI.
+- **OpenAPI 3.1** karena skemanya selaras dengan JSON Schema 2020-12, sehingga skema event non-HTTP (SSE, payload Telegram) bisa ditulis sekali dan direferensikan dari OpenAPI.
 - **pnpm workspaces tanpa Turborepo** dulu; tambah build orchestrator bila build mulai lambat.
 - **Fastify** karena berbasis JSON Schema untuk validasi request/response. **[Perlu verifikasi]** Ajv bawaan Fastify memakai draft-07 secara default; dukungan 2020-12 perlu konfigurasi Ajv tersendiri — dicek di tiket API.
 - **Python detector** karena ekosistem YOLO ada di Python.
@@ -236,7 +236,7 @@ Alasan pilihan:
 | `SlotObservation` | `observation_id` (idempotency), `camera_id`, `slot_id`, `occupied`, `confidence`, `observed_at` |
 | `LotSnapshot` (turunan) | `lot_id`, `total_slots`, `occupied`, `free`, `occupancy_pct`, `status`, `updated_at`, `is_stale`, `blocks[]` (status per blok), `prediction?` |
 | `Incident` | `id`, `type` (`outside_marking` \| `lot_full` \| `event_early_warning`), `lot_id`, `block_id?`, `started_at`, `confirmed_at`, `status` (`open` \| `acknowledged` \| `resolved` \| `expired`), `photo_ref?`, `event_id?` |
-| `Notification` | `id`, `incident_id`, `officer_id`, `channel` (`whatsapp`), `sent_at`, `delivered_at?`, `acknowledged_at?`, `resolved_at?` |
+| `Notification` | `id`, `incident_id`, `officer_id`, `channel` (`telegram`), `sent_at`, `delivered_at?`, `acknowledged_at?`, `resolved_at?` |
 | `Officer` | `id`, `name`, `phone_e164`, `role` (`patrol` \| `gate`) |
 | `ShiftAssignment` | `officer_id`, `lot_ids[]` atau `area_id`, `starts_at`, `ends_at` |
 | `Event` | `id`, `name`, `starts_at`, `ends_at`, `affected_lot_ids[]`, `alternatives[]` (`{lot_id}` \| `{label, note}`), `announce_from`, `created_by` |
@@ -306,14 +306,14 @@ Detail lengkap ada di `packages/contracts/openapi/openapi.yaml` (dibuat di CORE-
 ### 10.5 Skema non-HTTP (JSON Schema)
 
 - `events/lot-snapshot-updated` dan `events/event-mode-updated` (payload SSE).
-- `messages/whatsapp-outbound` (payload ke adapter WA: jenis pesan, penerima, teks, foto opsional, tautan aksi).
+- `messages/telegram-outbound` (payload ke adapter Telegram: jenis pesan, penerima, chat ID, teks, foto opsional, tautan aksi).
 - `ingest/slot-observation-batch`, `ingest/violation-report`.
 
 ## 11. Alur Utama [Laporan §5.5, §7.1]
 
-**Hari biasa.** Pengemudi cek web/layar → pilih lot non-merah → bila tiba di lot penuh, buka web dari HP untuk rerouting → detector mendeteksi mobil di luar marka > N menit → petugas area dapat WA (foto + lokasi) → petugas tandai diterima & selesai → kejadian tercatat di dashboard.
+**Hari biasa.** Pengemudi cek web/layar → pilih lot non-merah → bila tiba di lot penuh, buka web dari HP untuk rerouting → detector mendeteksi mobil di luar marka > N menit → petugas area dapat Telegram (foto + lokasi) → petugas tandai diterima & selesai → kejadian tercatat di dashboard.
 
-**Mode Acara.** UPT K3L daftarkan acara (≥ H-3) → web/layar tampilkan pengumuman + kalender; tautan/QR web disebar bersama undangan → hari H: kantong berlabel "Area acara", lot alternatif terurut → kantong ≥ 90% → WA peringatan dini ke petugas area & pos gerbang (maks 1×/15 menit) → setelah acara, laporan acara di dashboard.
+**Mode Acara.** UPT K3L daftarkan acara (≥ H-3) → web/layar tampilkan pengumuman + kalender; tautan/QR web disebar bersama undangan → hari H: kantong berlabel "Area acara", lot alternatif terurut → kantong ≥ 90% → Telegram peringatan dini ke petugas area & pos gerbang (maks 1×/15 menit) → setelah acara, laporan acara di dashboard.
 
 **Gangguan.** Kamera ditutup / jaringan putus → blok `unavailable` ≤ 2 menit → setelah pulih, data menyusul tanpa duplikasi.
 
@@ -348,7 +348,7 @@ Agar KPI laporan **[Laporan Tabel 5.7]** bisa dihitung, data berikut harus ada s
 
 ## 14. Pengujian [Laporan Tabel 5.8, 6.16]
 
-U1 akurasi per slot · U2 deteksi pelanggaran · U3 latensi · U4 data basi · U5 notifikasi WA · U6 uji lapangan KPI · U7 simulasi Mode Acara · U8 peringatan dini · G1 kamera ditutup (wajib) · G2 cahaya sore/malam · G3 jaringan putus 5 menit (wajib) · G4 oklusi mobil paralel.
+U1 akurasi per slot · U2 deteksi pelanggaran · U3 latensi · U4 data basi · U5 notifikasi Telegram · U6 uji lapangan KPI · U7 simulasi Mode Acara · U8 peringatan dini · G1 kamera ditutup (wajib) · G2 cahaya sore/malam · G3 jaringan putus 5 menit (wajib) · G4 oklusi mobil paralel.
 
 Tambahan **[Keputusan implementasi]**: contract test di CI (lint OpenAPI, validasi semua `examples` terhadap skema, generated code harus sinkron).
 
@@ -357,7 +357,7 @@ Tambahan **[Keputusan implementasi]**: contract test di CI (lint OpenAPI, valida
 - Tidak ada pembacaan maupun penyimpanan pelat nomor (N-04).
 - Web publik tidak pernah menerima gambar kamera.
 - Foto pelanggaran: disimpan sementara, diakses lewat URL bertanda tangan berumur pendek, dihapus saat notifikasi ditutup (RB-09).
-- **Celah yang perlu diakui:** foto yang sudah terkirim lewat WhatsApp tetap ada di HP petugas; penghapusan di server tidak menghapus salinan itu. Perlu kebijakan dari UPT K3L/Direktorat TI **[Perlu verifikasi]**.
+- **Celah yang perlu diakui:** foto yang sudah terkirim lewat Telegram tetap ada di HP petugas; penghapusan di server tidak menghapus salinan itu. Perlu kebijakan dari UPT K3L/Direktorat TI **[Perlu verifikasi]**.
 - Nomor HP petugas adalah data pribadi: hanya peran `head_security`/`upt_k3l` yang bisa melihat.
 - Token kamera per perangkat, dapat dicabut.
 
@@ -371,7 +371,7 @@ Tambahan **[Keputusan implementasi]**: contract test di CI (lint OpenAPI, valida
 | DET-01 | Detector: YOLO + poligon + debounce + kirim observasi | CORE-01 |
 | DET-02 | Tracking mobil tak cocok + laporan pelanggaran + foto | DET-01 |
 | WEB-01 | Web publik + halaman layar | CORE-01 (mock dari examples) |
-| NOTIF-01 | Adapter WA + aksi petugas + routing per sif | API-01 |
+| NOTIF-01 | Adapter Telegram + aksi petugas + routing per sif | API-01 |
 | ADM-01 | Dashboard: konfigurasi lot/slot/poligon/ambang | CORE-02 |
 | ADM-02 | Dashboard analitik + laporan berkala | API-01 |
 | EVT-01 | Mode Acara end-to-end + laporan acara | ADM-01, NOTIF-01 |
@@ -384,7 +384,7 @@ Tambahan **[Keputusan implementasi]**: contract test di CI (lint OpenAPI, valida
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| Library WhatsApp tidak resmi untuk pilot **[Laporan Tabel 5.3]** melanggar ketentuan WhatsApp | Nomor diblokir, notifikasi berhenti | Channel di balik adapter; uji dengan nomor khusus; migrasi ke WhatsApp Business Platform **[Perlu verifikasi biaya & persetujuan]** |
+| Bot token Telegram bocor atau kena rate limit Bot API | Notifikasi berhenti | Token di secret manager; adapter di balik interface; retry dengan backoff; rotasi token |
 | Izin kamera UPT K3L belum ada | Tidak ada data lapangan | Pemasangan sementara / rekaman pendek berizin; detector bisa membaca file video |
 | Lot tanpa marka jelas, mobil miring memakan 2 slot **[Laporan Tabel 3.10]** | Akurasi turun | Poligon dikalibrasi per kamera; laporkan F1 per kondisi |
 | Herding ke lot yang tampil kosong **[Laporan §3.9]** | Overshoot | Tampilkan prediksi saat tiba & timestamp |
@@ -397,7 +397,7 @@ Tambahan **[Keputusan implementasi]**: contract test di CI (lint OpenAPI, valida
 | OQ-1 | Satu blok basi, blok lain segar: lot ditampilkan bagaimana? | Lot menampilkan angka dari blok segar dengan `is_partial: true` dan label "sebagian data tidak tersedia"; seluruh blok basi → `unavailable` |
 | OQ-2 | Slot reserved (dekan/wakil dekan) dihitung dalam kapasitas publik? | Tidak dihitung |
 | OQ-3 | Autentikasi dashboard: SSO ITB atau akun lokal? | Akun lokal + JWT, di balik abstraksi |
-| OQ-4 | Konfirmasi petugas lewat tautan atau balasan pesan WA? | Tautan aksi bertanda tangan |
+| OQ-4 | Konfirmasi petugas lewat tautan atau balasan pesan Telegram? | Tautan aksi bertanda tangan |
 | OQ-5 | Siapa mengisi jadwal sif petugas & seberapa sering berubah? | Kepala satpam lewat dashboard **[Laporan: belum diwawancarai]** |
 | OQ-6 | Retensi riwayat okupansi | Simpan seluruh masa pilot; agregat per 5 menit |
 | OQ-7 | Pengukuran K4 dan K11 | Belum ada sumber data; dicatat sebagai keterbatasan |
