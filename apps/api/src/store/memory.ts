@@ -119,12 +119,15 @@ export class MemoryStore {
   private readonly observationHashes = new Map<string, string>();
   private readonly violationKeys = new Map<string, string>();
 
-  constructor(now: Date = new Date()) {
+  constructor(now: Date = new Date(), options: { demoUsers?: boolean } = {}) {
     this.thresholds = { ...DEFAULT_THRESHOLDS };
-    this.seed(now);
+    const demoUsers =
+      options.demoUsers ??
+      (process.env.NODE_ENV !== "production" || process.env.MARKISHA_DEMO_AUTH === "1");
+    this.seed(now, demoUsers);
   }
 
-  private seed(now: Date): void {
+  private seed(now: Date, demoUsers: boolean): void {
     const fresh = new Date(now.getTime() - 60_000);
     const stale = new Date(now.getTime() - 300_000);
 
@@ -243,10 +246,12 @@ export class MemoryStore {
       endsAt: toWire(new Date(now.getTime() + 8 * 60 * 60 * 1000)),
     });
 
-    this.addDashboardUser("k3l", "Petugas UPT K3L", ["upt_k3l"]);
-    this.addDashboardUser("satpam", "Kepala Satpam", ["head_security"]);
-    this.addDashboardUser("pimpinan", "Pimpinan", ["leadership"]);
-    this.addDashboardUser("admin", "Admin Sistem", ["system_admin"]);
+    if (demoUsers) {
+      this.addDashboardUser("k3l", "Petugas UPT K3L", ["upt_k3l"]);
+      this.addDashboardUser("satpam", "Kepala Satpam", ["head_security"]);
+      this.addDashboardUser("pimpinan", "Pimpinan", ["leadership"]);
+      this.addDashboardUser("admin", "Admin Sistem", ["system_admin"]);
+    }
   }
 
   private addDashboardUser(

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_THRESHOLDS } from "../src/domain/thresholds.ts";
+import { MemoryStore } from "../src/store/memory.ts";
 import { bearer, NOW, recordingApp } from "./helpers.ts";
 
 type App = ReturnType<typeof recordingApp>["app"];
@@ -23,6 +24,12 @@ const newLot = {
   capacity_official: 10,
   is_active: true,
 };
+
+test("demo accounts can be disabled for non-demo environments", () => {
+  const store = new MemoryStore(NOW, { demoUsers: false });
+  assert.equal(store.dashboardUsers.size, 0);
+  assert.equal(store.authenticate("k3l", "markisha-demo"), undefined);
+});
 
 test("login returns a JWT for a known account and rejects bad credentials", async () => {
   const { app } = recordingApp();

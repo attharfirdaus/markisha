@@ -58,8 +58,10 @@ constraints, indexes, thresholds singleton, occupancy history) for the persisten
 
 Dashboard auth is a temporary local-account login (OQ-3). Demo accounts are
 `k3l` (UPT K3L), `satpam` (kepala satpam), `pimpinan` (leadership) and `admin`
-(system admin), all with password `markisha-demo`. Replace these fixtures before
-production; the API refuses to start in production without `MARKISHA_AUTH_SECRET`.
+(system admin), all with password `markisha-demo`. They are seeded only outside
+production (or with `MARKISHA_DEMO_AUTH=1`); replace them with real accounts
+before production. The API refuses to start in production without
+`MARKISHA_AUTH_SECRET`.
 
 ## Commands
 
