@@ -1,0 +1,331 @@
+/* Campus screen: landscape, read in 2–3 s from a moving car (N-05). Sizes scale with viewport height. */
+.screen {
+  --k-bg: #05080d;
+  --k-surface: #0e141b;
+  --k-line: #1e293b;
+  --k-text: #f8fafc;
+  --k-muted: #cbd5e1;
+
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.6vh;
+  padding: 2.4vh 2.4vw;
+  background: var(--k-bg);
+  color: var(--k-text);
+  overflow: hidden;
+  cursor: none;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 1.4vh;
+  border-bottom: 2px solid var(--k-line);
+}
+
+.brand {
+  font-size: max(14px, 2.2vh);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.title {
+  font-size: max(28px, 5.2vh);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.clockBox {
+  text-align: right;
+}
+
+.clock {
+  font-size: max(28px, 5.6vh);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.date {
+  font-size: max(14px, 2.2vh);
+  color: var(--k-muted);
+}
+
+.board {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 1.4vh;
+  min-height: 0;
+}
+
+/* Banner takes its own height; lot rows share the rest. */
+.board[data-banner="true"] {
+  grid-template-rows: auto;
+}
+.board[data-banner="true"] .count {
+  font-size: max(40px, 7vh);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 11vw minmax(0, 1fr) auto 18vw;
+  align-items: stretch;
+  gap: 1.6vw;
+  background: var(--k-surface);
+  border-radius: 1.6vh;
+  overflow: hidden;
+}
+
+.direction {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.4vh;
+  background: #111c2b;
+}
+
+.arrow {
+  width: max(40px, 8vh);
+  height: max(40px, 8vh);
+}
+
+.directionLabel {
+  font-size: max(14px, 2.4vh);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--k-muted);
+}
+
+.lotInfo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.8vh;
+  min-width: 0;
+}
+
+.lotName {
+  font-size: max(26px, 5.4vh);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8vw;
+}
+
+.tags:empty {
+  display: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5vw;
+  padding: 0.4vh 1vw;
+  border-radius: 999px;
+  font-size: max(13px, 2.1vh);
+  font-weight: 650;
+}
+
+.tagEvent {
+  background: #e0e7ff;
+  color: #1e1b4b;
+}
+
+.tagWarn {
+  background: #fde68a;
+  color: #451a03;
+}
+
+.tagIcon {
+  width: 1em;
+  height: 1em;
+}
+
+.statusCell {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  padding-right: 1vw;
+  font-size: max(16px, 3vh);
+  font-weight: 650;
+  color: var(--k-text);
+}
+
+.meter {
+  width: max(28px, 5vh);
+  height: max(28px, 5vh);
+  color: var(--status);
+}
+
+.statusLabel {
+  white-space: nowrap;
+}
+
+.countTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--status);
+  color: var(--on-status);
+  transition: background-color 400ms var(--ease);
+}
+
+.count {
+  font-size: max(48px, 10vh);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.countUnit {
+  font-size: max(14px, 2.4vh);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.countTile[data-status="unavailable"] {
+  background: repeating-linear-gradient(-45deg, #334155 0 12px, #475569 12px 24px);
+}
+
+.screen [data-status="dark_green"] {
+  --status: var(--s-dark_green);
+  --on-status: var(--on-dark_green);
+}
+.screen [data-status="light_green"] {
+  --status: var(--s-light_green);
+  --on-status: var(--on-light_green);
+}
+.screen [data-status="yellow"] {
+  --status: var(--s-yellow);
+  --on-status: var(--on-yellow);
+}
+.screen [data-status="orange"] {
+  --status: var(--s-orange);
+  --on-status: var(--on-orange);
+}
+.screen [data-status="red"] {
+  --status: var(--s-red);
+  --on-status: var(--on-red);
+}
+.screen [data-status="unavailable"] {
+  --status: #94a3b8;
+  --on-status: #ffffff;
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "events events"
+    "legend updated";
+  gap: 1.2vh 2vw;
+  padding-top: 1.4vh;
+  border-top: 2px solid var(--k-line);
+}
+
+.events {
+  grid-area: events;
+  display: grid;
+  gap: 0.8vh;
+}
+
+.events:empty {
+  display: none;
+}
+
+.eventLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 1vw;
+  padding: 1vh 1.2vw;
+  border-radius: 1vh;
+  background: #1e1b4b;
+  color: #e0e7ff;
+  font-size: max(15px, 2.5vh);
+  line-height: 1.3;
+}
+
+.eventLine[data-phase="active"] {
+  background: #e0e7ff;
+  color: #1e1b4b;
+}
+
+.eventIcon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  margin-top: 0.05em;
+}
+
+.legend {
+  grid-area: legend;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6vh 1.6vw;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5vw;
+  font-size: max(13px, 2vh);
+  color: var(--k-muted);
+}
+
+.legendMeter {
+  width: 1.4em;
+  height: 1.4em;
+  color: var(--status);
+}
+
+.updated[data-connection="lost"],
+.updated[data-connection="offline"] {
+  color: #fde68a;
+  font-weight: 650;
+}
+
+.updated {
+  grid-area: updated;
+  align-self: center;
+  font-size: max(13px, 2vh);
+  color: var(--k-muted);
+}
+
+/* Portrait screens: stack status under the name, keep the number tile large. */
+@media (orientation: portrait) {
+  .row {
+    grid-template-columns: 18vw minmax(0, 1fr) 30vw;
+    grid-template-areas:
+      "dir info count"
+      "dir status count";
+  }
+  .direction {
+    grid-area: dir;
+  }
+  .lotInfo {
+    grid-area: info;
+    justify-content: flex-end;
+  }
+  .statusCell {
+    grid-area: status;
+    align-items: flex-start;
+  }
+  .countTile {
+    grid-area: count;
+  }
+}

@@ -1,0 +1,66 @@
+import type { InputHTMLAttributes, ReactNode } from "react";
+import type { Role } from "../../lib/admin/store";
+import s from "./admin.module.css";
+
+export const ROLE_LABEL: Record<Role, string> = {
+  upt_k3l: "UPT K3L",
+  head_security: "Kepala satpam",
+  leadership: "Pimpinan",
+  system_admin: "Admin sistem",
+};
+
+/** Labelled input with hint and inline error wired via aria-describedby. */
+export function Field({
+  name,
+  label,
+  hint,
+  error,
+  unit,
+  ...input
+}: { name: string; label: string; hint?: ReactNode; error?: string; unit?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ") || undefined;
+  const el = (
+    <input
+      id={name}
+      name={name}
+      className={s.input}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      {...input}
+    />
+  );
+  return (
+    <div className={s.field}>
+      <label htmlFor={name} className={s.label}>
+        {label}
+      </label>
+      {unit ? (
+        <div className={s.inputUnit}>
+          {el}
+          <span className={s.unit}>{unit}</span>
+        </div>
+      ) : (
+        el
+      )}
+      {hint && (
+        <p id={`${name}-hint`} className={s.hint}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${name}-error`} className={s.error}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Forbidden({ roles }: { roles: Role[] }) {
+  return (
+    <div className={s.alert} role="alert">
+      <strong>Akses ditolak.</strong> Halaman ini khusus UPT K3L. Akun Anda berperan{" "}
+      {roles.map((r) => ROLE_LABEL[r]).join(", ")}.
+    </div>
+  );
+}

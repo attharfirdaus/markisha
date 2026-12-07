@@ -1,0 +1,38 @@
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  border: 1px solid currentColor;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+}
+
+/* Campus screen: same message, signage scale. */
+.banner[data-variant="kiosk"] {
+  align-items: center;
+  gap: 1.2vw;
+  padding: 1.2vh 1.4vw;
+  border-radius: 1.2vh;
+  background: #fde68a;
+  color: #451a03;
+  border: 0;
+  font-size: max(16px, 2.8vh);
+  line-height: 1.25;
+}
+
+.banner[data-variant="kiosk"] .icon {
+  width: 1.4em;
+  height: 1.4em;
+  margin: 0;
+}
