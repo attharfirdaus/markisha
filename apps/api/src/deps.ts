@@ -12,6 +12,7 @@ export interface Deps {
   ingestAuth: IngestAuth;
   telegram: TelegramAdapter;
   actionSecret: string;
+  authSecret: string;
   baseUrl: string;
   usedActionTokens: Set<string>;
 }

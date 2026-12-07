@@ -1,19 +1,26 @@
 import { randomUUID } from "node:crypto";
 import type {
+  BlockCreate,
+  BlockPatch,
   BlockRecord,
   CameraConfig,
   CameraHealth,
   CameraRecord,
   CameraSourceType,
+  DashboardRole,
+  DashboardUserRecord,
   DisplayPayload,
   DisplayRecord,
   IncidentRecord,
   IncidentType,
+  Lot,
+  LotPatch,
   LotRecord,
   LotSnapshot,
   NotificationRecord,
   OfficerRecord,
   ShiftRecord,
+  SlotInput,
   SlotObservationBatch,
   SlotRecord,
   SlotState,
@@ -21,6 +28,8 @@ import type {
 } from "../domain/types.ts";
 import { computeBlockSnapshot, computeLotSnapshot } from "../domain/snapshot.ts";
 import { latestWire, toWire } from "../domain/time.ts";
+import { DEFAULT_THRESHOLDS } from "../domain/thresholds.ts";
+import { hashPassword, newSalt, verifyPassword } from "../lib/password.ts";
 
 const CONFIG_UPDATED = "2026-12-01T00:00:00Z";
 const PATROL_OFFICER_ID = "c2a1b0d9-e8f7-4a6b-9c5d-4e3f2a1b0c9d";
@@ -93,6 +102,7 @@ function stableStringify(value: unknown): string {
  * contract and the business rules.
  */
 export class MemoryStore {
+  thresholds: Thresholds;
   readonly lots = new Map<string, LotRecord>();
   readonly blocks = new Map<string, BlockRecord>();
   readonly cameras = new Map<string, CameraRecord>();
@@ -104,15 +114,20 @@ export class MemoryStore {
   readonly incidents = new Map<string, IncidentRecord>();
   readonly notifications = new Map<string, NotificationRecord>();
   readonly photos = new Map<string, Buffer>();
+  readonly dashboardUsers = new Map<string, DashboardUserRecord>();
 
   private readonly observationHashes = new Map<string, string>();
   private readonly violationKeys = new Map<string, string>();
 
-  constructor(now: Date = new Date()) {
-    this.seed(now);
+  constructor(now: Date = new Date(), options: { demoUsers?: boolean } = {}) {
+    this.thresholds = { ...DEFAULT_THRESHOLDS };
+    const demoUsers =
+      options.demoUsers ??
+      (process.env.NODE_ENV !== "production" || process.env.MARKISHA_DEMO_AUTH === "1");
+    this.seed(now, demoUsers);
   }
 
-  private seed(now: Date): void {
+  private seed(now: Date, demoUsers: boolean): void {
     const fresh = new Date(now.getTime() - 60_000);
     const stale = new Date(now.getTime() - 300_000);
 
@@ -229,6 +244,29 @@ export class MemoryStore {
       lotIds: ["labtek-5", "labtek-8", "aula-timur", "aula-barat"],
       startsAt: toWire(new Date(now.getTime() - 8 * 60 * 60 * 1000)),
       endsAt: toWire(new Date(now.getTime() + 8 * 60 * 60 * 1000)),
+    });
+
+    if (demoUsers) {
+      this.addDashboardUser("k3l", "Petugas UPT K3L", ["upt_k3l"]);
+      this.addDashboardUser("satpam", "Kepala Satpam", ["head_security"]);
+      this.addDashboardUser("pimpinan", "Pimpinan", ["leadership"]);
+      this.addDashboardUser("admin", "Admin Sistem", ["system_admin"]);
+    }
+  }
+
+  private addDashboardUser(
+    username: string,
+    name: string,
+    roles: DashboardRole[],
+  ): void {
+    const passwordSalt = newSalt();
+    this.dashboardUsers.set(username, {
+      id: randomUUID(),
+      username,
+      name,
+      passwordSalt,
+      passwordHash: hashPassword("markisha-demo", passwordSalt),
+      roles,
     });
   }
 
@@ -507,5 +545,143 @@ export class MemoryStore {
 
   photo(incidentId: string): Buffer | undefined {
     return this.photos.get(incidentId);
+  }
+
+  authenticate(username: string, password: string): DashboardUserRecord | undefined {
+    const user = this.dashboardUsers.get(username);
+    if (!user) return undefined;
+    return verifyPassword(password, user.passwordSalt, user.passwordHash) ? user : undefined;
+  }
+
+  listAllLots(): LotRecord[] {
+    return [...this.lots.values()];
+  }
+
+  createLot(lot: Lot): LotRecord | "conflict" {
+    if (this.lots.has(lot.id)) return "conflict";
+    const record: LotRecord = {
+      id: lot.id,
+      name: lot.name,
+      kind: lot.kind,
+      location: lot.location,
+      capacityOfficial: lot.capacity_official,
+      isActive: lot.is_active,
+    };
+    this.lots.set(record.id, record);
+    return record;
+  }
+
+  patchLot(lotId: string, patch: LotPatch): LotRecord | undefined {
+    const lot = this.lots.get(lotId);
+    if (!lot) return undefined;
+    if (patch.name !== undefined) lot.name = patch.name;
+    if (patch.kind !== undefined) lot.kind = patch.kind;
+    if (patch.location !== undefined) lot.location = patch.location;
+    if (patch.capacity_official !== undefined) lot.capacityOfficial = patch.capacity_official;
+    if (patch.is_active !== undefined) lot.isActive = patch.is_active;
+    return lot;
+  }
+
+  deleteLot(lotId: string): "ok" | "not_found" | "conflict" {
+    if (!this.lots.has(lotId)) return "not_found";
+    if ([...this.blocks.values()].some((block) => block.lotId === lotId)) return "conflict";
+    if (
+      [...this.displays.values()].some((display) =>
+        display.lots.some((entry) => entry.lotId === lotId),
+      )
+    ) {
+      return "conflict";
+    }
+    this.lots.delete(lotId);
+    return "ok";
+  }
+
+  createBlock(
+    lotId: string,
+    input: BlockCreate,
+  ): BlockRecord | "lot_not_found" | "conflict" | "invalid_camera" {
+    if (!this.lots.has(lotId)) return "lot_not_found";
+    if (this.blocks.has(input.id)) return "conflict";
+    const cameraId = input.camera_id ?? null;
+    if (cameraId !== null) {
+      const camera = this.cameras.get(cameraId);
+      if (!camera || camera.blockId !== input.id) return "invalid_camera";
+    }
+    const block: BlockRecord = { id: input.id, lotId, name: input.name, cameraId };
+    this.blocks.set(block.id, block);
+    return block;
+  }
+
+  patchBlock(
+    blockId: string,
+    patch: BlockPatch,
+  ): BlockRecord | "not_found" | "invalid_camera" {
+    const block = this.blocks.get(blockId);
+    if (!block) return "not_found";
+    if (patch.camera_id !== undefined) {
+      if (patch.camera_id !== null) {
+        const camera = this.cameras.get(patch.camera_id);
+        if (!camera || camera.blockId !== blockId) return "invalid_camera";
+      }
+      block.cameraId = patch.camera_id;
+    }
+    if (patch.name !== undefined) block.name = patch.name;
+    return block;
+  }
+
+  deleteBlock(blockId: string): "ok" | "not_found" | "conflict" {
+    if (!this.blocks.has(blockId)) return "not_found";
+    if ([...this.cameras.values()].some((camera) => camera.blockId === blockId)) {
+      return "conflict";
+    }
+    for (const slot of this.slotsForBlock(blockId)) {
+      this.slots.delete(slot.id);
+      this.slotStates.delete(slot.id);
+    }
+    this.blocks.delete(blockId);
+    return "ok";
+  }
+
+  replaceSlots(
+    blockId: string,
+    inputs: SlotInput[],
+  ): SlotRecord[] | "not_found" | "duplicate" {
+    if (!this.blocks.has(blockId)) return "not_found";
+    const ids = new Set<string>();
+    const codes = new Set<string>();
+    for (const input of inputs) {
+      if (ids.has(input.id) || codes.has(input.code)) return "duplicate";
+      const existing = this.slots.get(input.id);
+      if (existing && existing.blockId !== blockId) return "duplicate";
+      ids.add(input.id);
+      codes.add(input.code);
+    }
+
+    for (const slot of this.slotsForBlock(blockId)) {
+      if (!ids.has(slot.id)) {
+        this.slots.delete(slot.id);
+        this.slotStates.delete(slot.id);
+      }
+    }
+
+    const next: SlotRecord[] = inputs.map((input) => ({
+      id: input.id,
+      blockId,
+      code: input.code,
+      polygon: input.polygon,
+      isReserved: input.is_reserved,
+      reservedLabel: input.is_reserved ? (input.reserved_label ?? null) : null,
+    }));
+    for (const slot of next) this.slots.set(slot.id, slot);
+    return next;
+  }
+
+  getThresholds(): Thresholds {
+    return { ...this.thresholds };
+  }
+
+  putThresholds(next: Thresholds): Thresholds {
+    Object.assign(this.thresholds, next);
+    return { ...this.thresholds };
   }
 }

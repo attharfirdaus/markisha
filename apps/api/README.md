@@ -3,11 +3,12 @@
 Fastify + TypeScript, running directly on Node 26 (type stripping). It implements the contract in
 `packages/contracts`; the wire shapes are the generated types, not hand-written copies.
 
-## Implemented (BE-01, BE-02, BE-03)
+## Implemented (BE-01, BE-02, BE-03, BE-06)
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/v1/health` | contract version |
+| POST | `/api/v1/auth/login` | local accounts, HS256 JWT, 8 h |
 | GET | `/api/v1/public/lots` | cursor pagination (`cursor`, `limit`) |
 | GET | `/api/v1/public/lots/{lot_id}` | partial/stale per block |
 | GET | `/api/v1/public/displays/{display_id}` | screen payload |
@@ -19,6 +20,12 @@ Fastify + TypeScript, running directly on Node 26 (type stripping). It implement
 | POST | `/api/v1/officer/notifications/{id}/acknowledge` | single-use token |
 | POST | `/api/v1/officer/notifications/{id}/resolve` | deletes the photo (RB-09) |
 | GET | `/api/v1/officer/photos/{incident_id}` | short-lived signed URL used by Telegram `sendPhoto` |
+| GET/POST | `/api/v1/admin/lots` | admin list/create; `upt_k3l` + `bearerAuth` |
+| GET/PATCH/DELETE | `/api/v1/admin/lots/{lot_id}` | admin lot detail/update/delete |
+| GET/POST | `/api/v1/admin/lots/{lot_id}/blocks` | list/create blocks |
+| PATCH/DELETE | `/api/v1/admin/blocks/{block_id}` | update/delete a block |
+| GET/PUT | `/api/v1/admin/blocks/{block_id}/slots` | calibration bulk get/replace |
+| GET/PUT | `/api/v1/admin/config/thresholds` | business-rule configuration |
 
 Business rules are enforced in `src/domain/snapshot.ts` and `src/store/memory.ts`:
 
@@ -45,8 +52,16 @@ constraints, indexes, thresholds singleton, occupancy history) for the persisten
 | `MARKISHA_INGEST_TOKEN` | shared detector bearer token (dev default `dev-ingest-token`) |
 | `MARKISHA_INGEST_TOKENS` | optional JSON map `{"camera-id":"token"}` for per-camera tokens |
 | `MARKISHA_ACTION_SECRET` | HMAC secret for signed officer links |
+| `MARKISHA_AUTH_SECRET` | HS256 JWT signing secret for dashboard auth (required in production) |
 | `MARKISHA_PUBLIC_BASE_URL` | public base URL used in Telegram action/photo links |
 | `TELEGRAM_BOT_TOKEN` | enables real Telegram delivery; without it messages are recorded only |
+
+Dashboard auth is a temporary local-account login (OQ-3). Demo accounts are
+`k3l` (UPT K3L), `satpam` (kepala satpam), `pimpinan` (leadership) and `admin`
+(system admin), all with password `markisha-demo`. They are seeded only outside
+production (or with `MARKISHA_DEMO_AUTH=1`); replace them with real accounts
+before production. The API refuses to start in production without
+`MARKISHA_AUTH_SECRET`.
 
 ## Commands
 

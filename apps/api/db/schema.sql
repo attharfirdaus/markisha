@@ -67,6 +67,18 @@ create table slot_observations (
 );
 create index slot_observations_camera_idx on slot_observations (camera_id, observed_at desc);
 
+create table dashboard_users (
+  id            uuid primary key,
+  username      text unique not null,
+  name          text not null,
+  password_salt text not null,
+  password_hash text not null,
+  roles         text[] not null check (cardinality(roles) > 0),
+  is_active     boolean not null default true,
+  created_at    timestamptz not null default now(),
+  check (roles <@ array['head_security', 'upt_k3l', 'leadership', 'system_admin']::text[])
+);
+
 create table officers (
   id               uuid primary key,
   name             text not null,

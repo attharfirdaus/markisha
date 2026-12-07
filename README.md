@@ -49,7 +49,7 @@ Run from the repository root.
 | `pnpm contracts:gen` | Regenerates TypeScript types and Pydantic models from the bundled spec |
 | `pnpm contracts:check` | Regenerates into a temp dir; fails if committed generated code differs |
 | `pnpm --filter @markisha/api test` | API test (`node --test`) |
-| `pnpm --filter @markisha/api start` | API on `PORT` (default 3001): health, public lots/display/SSE, ingest, officer actions |
+| `pnpm --filter @markisha/api start` | API on `PORT` (default 3001): health, public lots/display/SSE, ingest, officer actions, admin auth/config |
 | `pnpm --filter web build` | Next.js production build |
 | `pnpm --filter web dev` | Next.js dev server |
 | `uv run pytest` (in `services/detector`) | Detector test |
@@ -58,7 +58,7 @@ Run from the repository root.
 ## Folder map
 
 ```
-apps/api/                 Fastify API: health, public lots/display/SSE, ingest, officer actions
+apps/api/                 Fastify API: health, public lots/display/SSE, ingest, officer actions, admin auth/config
 apps/web/                 Next.js App Router: / (public), /display/[displayId] (screen), /admin
   lib/api.ts              Typed GET helper built on the generated contract types
 services/detector/        Python detector (uv); stub CLI only

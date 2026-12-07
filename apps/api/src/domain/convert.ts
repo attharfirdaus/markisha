@@ -1,4 +1,6 @@
 import type {
+  Block,
+  BlockRecord,
   Incident,
   IncidentRecord,
   Lot,
@@ -7,6 +9,8 @@ import type {
   NotificationRecord,
   Officer,
   OfficerRecord,
+  Slot,
+  SlotRecord,
 } from "./types.ts";
 
 export function toNotification(record: NotificationRecord): Notification {
@@ -33,6 +37,26 @@ export function toIncident(record: IncidentRecord): Incident {
     status: record.status,
     photo_ref: record.photoRef,
     event_id: record.eventId,
+  };
+}
+
+export function toBlock(record: BlockRecord): Block {
+  return {
+    id: record.id,
+    lot_id: record.lotId,
+    name: record.name,
+    camera_id: record.cameraId,
+  };
+}
+
+export function toSlot(record: SlotRecord): Slot {
+  return {
+    id: record.id,
+    block_id: record.blockId,
+    code: record.code,
+    polygon: record.polygon,
+    is_reserved: record.isReserved,
+    reserved_label: record.reservedLabel,
   };
 }
 

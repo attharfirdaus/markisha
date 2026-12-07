@@ -2,7 +2,6 @@ import Fastify from "fastify";
 import type { components } from "@markisha/contracts";
 import type { Deps } from "./deps.ts";
 import type { Thresholds } from "./domain/types.ts";
-import { DEFAULT_THRESHOLDS } from "./domain/thresholds.ts";
 import { toWire } from "./domain/time.ts";
 import { EventBus } from "./events/bus.ts";
 import type { IngestAuth } from "./lib/auth.ts";
@@ -12,6 +11,7 @@ import {
   TelegramBotAdapter,
   type TelegramAdapter,
 } from "./notifications/telegram.ts";
+import { registerAdminRoutes } from "./routes/admin.ts";
 import { registerIngestRoutes } from "./routes/ingest.ts";
 import { registerOfficerRoutes } from "./routes/officer.ts";
 import { registerPublicRoutes } from "./routes/public.ts";
@@ -29,6 +29,7 @@ export interface BuildOptions {
   cameraTokens?: Record<string, string>;
   telegram?: TelegramAdapter;
   actionSecret?: string;
+  authSecret?: string;
   baseUrl?: string;
   thresholds?: Thresholds;
 }
@@ -61,9 +62,19 @@ function actionSecretFromEnv(options: BuildOptions): string {
   return "dev-action-secret";
 }
 
+function authSecretFromEnv(options: BuildOptions): string {
+  const secret = options.authSecret ?? process.env.MARKISHA_AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("MARKISHA_AUTH_SECRET is required in production.");
+  }
+  return "dev-auth-secret";
+}
+
 export function buildApp(options: BuildOptions = {}) {
   const now = options.now ?? (() => new Date());
   const store = options.store ?? new MemoryStore(now());
+  if (options.thresholds) Object.assign(store.thresholds, options.thresholds);
   const telegram =
     options.telegram ??
     (process.env.TELEGRAM_BOT_TOKEN
@@ -73,10 +84,11 @@ export function buildApp(options: BuildOptions = {}) {
     store,
     now,
     bus: new EventBus(),
-    thresholds: options.thresholds ?? DEFAULT_THRESHOLDS,
+    thresholds: store.thresholds,
     ingestAuth: ingestAuthFromEnv(options),
     telegram,
     actionSecret: actionSecretFromEnv(options),
+    authSecret: authSecretFromEnv(options),
     baseUrl: options.baseUrl ?? process.env.MARKISHA_PUBLIC_BASE_URL ?? "http://localhost:3001",
     usedActionTokens: new Set<string>(),
   };
@@ -100,6 +112,7 @@ export function buildApp(options: BuildOptions = {}) {
   registerPublicRoutes(app, deps);
   registerIngestRoutes(app, deps);
   registerOfficerRoutes(app, deps);
+  registerAdminRoutes(app, deps);
 
   app.setNotFoundHandler((request, reply) => {
     sendProblem(
