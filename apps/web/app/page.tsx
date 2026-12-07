@@ -1,21 +1,24 @@
-import { apiGet } from "../lib/api";
+import { getEventMode, getLotSnapshots, getPredictions, getPublicEvents, toScenario } from "../lib/public-data";
+import { PublicHome } from "./public-home";
 
-// Placeholder for the public page (WEB-01). Rendered per request so the build never needs the API.
+// Rendered per request: availability is live data.
 export const dynamic = "force-dynamic";
 
-export default async function PublicHome() {
-  let status: string;
-  try {
-    const health = await apiGet("/health");
-    status = `API ${health.status} (kontrak ${health.api_version})`;
-  } catch {
-    status = "API tidak tersedia";
-  }
+export default async function Page({ searchParams }: { searchParams: Promise<{ skenario?: string }> }) {
+  const scenario = toScenario((await searchParams).skenario);
+  const [lots, eventMode, events, predictions] = await Promise.all([
+    getLotSnapshots(scenario),
+    getEventMode(scenario),
+    getPublicEvents(),
+    getPredictions(scenario),
+  ]);
   return (
-    <main>
-      <h1>Markisha</h1>
-      <p>Ketersediaan parkir fakultas — segera hadir.</p>
-      <p>{status}</p>
-    </main>
+    <PublicHome
+      lots={lots}
+      eventMode={eventMode}
+      events={events}
+      predictions={predictions}
+      generatedAt={eventMode.generated_at}
+    />
   );
 }

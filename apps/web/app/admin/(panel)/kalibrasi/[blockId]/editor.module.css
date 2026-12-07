@@ -1,0 +1,285 @@
+.editor {
+  display: grid;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.toolbar kbd {
+  font: 600 11px/1 ui-monospace, monospace;
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  opacity: 0.7;
+}
+
+.upload {
+  cursor: pointer;
+}
+.upload:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.status {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.canvasCol {
+  display: grid;
+  gap: 8px;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  background: #0f172a;
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+}
+.canvas:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.canvas[data-drawing="true"] {
+  cursor: crosshair;
+}
+
+/* Slot polygons on a dark camera frame: colours chosen for contrast on asphalt and on photos. */
+.slot polygon {
+  fill: rgb(56 189 248 / 0.18);
+  stroke: #38bdf8;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  cursor: move;
+  outline: none;
+}
+.slot[data-reserved="true"] polygon {
+  fill: rgb(192 132 252 / 0.2);
+  stroke: #c084fc;
+  stroke-dasharray: 8 5;
+}
+.slot[data-invalid="true"] polygon {
+  stroke: #f87171;
+  fill: rgb(248 113 113 / 0.2);
+}
+.slot[data-selected="true"] polygon {
+  fill: rgb(250 204 21 / 0.22);
+  stroke: #facc15;
+  stroke-width: 3.5;
+}
+.slot polygon:focus-visible {
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+
+.code {
+  fill: #ffffff;
+  font-weight: 750;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: #0f172a;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.handle {
+  fill: #ffffff;
+  stroke: #0f172a;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+  outline: none;
+}
+.handle:hover,
+.handle:focus-visible {
+  fill: #facc15;
+  stroke-width: 3;
+}
+
+.mid {
+  fill: rgb(250 204 21 / 0.55);
+  stroke: #0f172a;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  cursor: copy;
+}
+.mid:hover {
+  fill: #facc15;
+}
+
+.draft polyline {
+  fill: rgb(250 204 21 / 0.12);
+  stroke: #facc15;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.draft circle {
+  fill: #facc15;
+  stroke: #0f172a;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.draft circle[data-first="true"] {
+  fill: #ffffff;
+}
+
+/* ---------------------------------------------------------------- side panel */
+.side {
+  display: grid;
+  gap: 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item:hover {
+  background: var(--surface-2);
+}
+.item[aria-pressed="true"] {
+  background: var(--surface-2);
+  border-color: var(--primary);
+}
+.item[data-invalid="true"] {
+  border-color: var(--danger);
+}
+.item:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.itemCode {
+  font-weight: 700;
+}
+
+.itemMeta {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.props {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.monoInput {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 14px;
+}
+
+.vertices {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.vertex {
+  display: grid;
+  grid-template-columns: 20px 1fr 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.vIndex {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.coord {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.coord input {
+  min-height: 36px;
+  padding: 4px 6px;
+}
+
+/* ---------------------------------------------------------------- save bar */
+.savebar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.errList {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.errLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}

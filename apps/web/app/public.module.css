@@ -1,0 +1,663 @@
+/* Driver web: mobile-first, single column; two lot columns from 960px. */
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 960px) {
+  .page {
+    max-width: 1040px;
+    padding-inline: 32px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0 20px;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.brand {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.tagline {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--s-dark_green);
+  box-shadow: 0 0 0 0 rgb(21 128 61 / 0.5);
+  animation: pulse 2s var(--ease) infinite;
+}
+
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgb(21 128 61 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(21 128 61 / 0);
+  }
+}
+
+.main {
+  display: grid;
+  gap: 32px;
+}
+
+/* FE-PUB-03: stale feed. Dot stops pulsing and turns grey so "live" is never implied. */
+.live[data-connection="lost"],
+.live[data-connection="offline"] {
+  color: var(--notice-text);
+  font-weight: 600;
+}
+.live[data-connection="lost"] .liveDot,
+.live[data-connection="offline"] .liveDot {
+  background: var(--text-muted);
+  box-shadow: none;
+  animation: none;
+}
+
+.emptyState {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  line-height: 1.5;
+}
+
+.reload {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reload:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.section {
+  display: grid;
+  gap: 16px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.h1 {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.inlineIcon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* ETA selector: native radios styled as a segmented control (keyboard + screen reader for free). */
+.eta {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.etaLegend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  gap: 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.segment {
+  position: relative;
+}
+
+.segment input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segment span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease);
+}
+
+.segment input:checked + span {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.segment input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Lot cards */
+.lotList {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 960px) {
+  .lotList {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+
+.card {
+  height: 100%;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px 18px 14px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--status), var(--status)) left / 6px 100% no-repeat,
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitleBox {
+  min-width: 0;
+}
+
+.cardTitle {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.eventTag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--event-bg);
+  border: 1px solid var(--event-border);
+  color: var(--event-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: var(--status);
+  color: var(--on-status);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.pillIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.countRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.countBlock {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.count {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.countUnit {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.countDetail {
+  text-align: right;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--status);
+  transition: width 400ms var(--ease);
+}
+
+.partial {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.prediction {
+  display: flex;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.method {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.unavailable {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: repeating-linear-gradient(-45deg, var(--surface-2) 0 10px, transparent 10px 20px);
+  border: 1px dashed var(--text-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.unavailableIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+}
+
+.cardFoot {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.updated {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* <details> disclosure, no JS. */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  width: 18px;
+  height: 18px;
+  transition: transform 200ms var(--ease);
+}
+
+details[open] > .summary .chevron {
+  transform: rotate(180deg);
+}
+
+.blocks {
+  margin-bottom: -6px;
+}
+
+.blockList {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.blockRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.blockRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.legendBox {
+  padding: 4px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.legendList {
+  display: grid;
+  gap: 8px;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.legendNote {
+  padding: 12px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Event mode */
+.eventStack {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 960px) {
+  .eventStack {
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  }
+}
+
+.event {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--event-bg);
+  border: 1px solid var(--event-border);
+  color: var(--event-text);
+}
+
+.event[data-phase="active"] {
+  border-width: 2px;
+}
+
+.eventWhen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.eventName {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.eventTime {
+  font-size: 15px;
+}
+
+.eventAffected {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.altList {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.altItem {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.altRank {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.altName {
+  font-weight: 600;
+}
+
+.altNote {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.altRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* Meter sits on its status colour so yellow/light green stay visible on white (>= 3:1 for graphics). */
+.altMeter {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--status);
+  color: var(--on-status);
+}
+
+/* Calendar */
+.calendar {
+  display: grid;
+  gap: 8px;
+}
+
+.calendarItem {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.calendarName {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.calendarLots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Status colour tokens per element, set by data-status. */
+.page [data-status="dark_green"] {
+  --status: var(--s-dark_green);
+  --on-status: var(--on-dark_green);
+}
+.page [data-status="light_green"] {
+  --status: var(--s-light_green);
+  --on-status: var(--on-light_green);
+}
+.page [data-status="yellow"] {
+  --status: var(--s-yellow);
+  --on-status: var(--on-yellow);
+}
+.page [data-status="orange"] {
+  --status: var(--s-orange);
+  --on-status: var(--on-orange);
+}
+.page [data-status="red"] {
+  --status: var(--s-red);
+  --on-status: var(--on-red);
+}
+.page [data-status="unavailable"] {
+  --status: var(--s-unavailable);
+  --on-status: var(--on-unavailable);
+}

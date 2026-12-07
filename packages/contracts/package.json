@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./generated/ts/openapi.ts"
+    ".": "./generated/ts/openapi.ts",
+    "./schemas/*": "./schemas/*"
   },
   "scripts": {
     "lint": "redocly lint openapi/openapi.yaml",
