@@ -10,6 +10,7 @@ export function recordingApp(options: Partial<BuildOptions> = {}) {
     now: () => NOW,
     ingestToken: INGEST_TOKEN,
     actionSecret: "test-secret",
+    authSecret: "test-auth-secret",
     baseUrl: "https://api.test",
     ...options,
     telegram,
@@ -18,6 +19,10 @@ export function recordingApp(options: Partial<BuildOptions> = {}) {
 }
 
 export function auth(token = INGEST_TOKEN): Record<string, string> {
+  return { authorization: `Bearer ${token}` };
+}
+
+export function bearer(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}` };
 }
 

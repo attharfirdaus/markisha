@@ -1,11 +1,17 @@
 import type { components } from "@markisha/contracts";
 
+export type Block = components["schemas"]["Block"];
+export type BlockCreate = components["schemas"]["BlockCreate"];
+export type BlockPatch = components["schemas"]["BlockPatch"];
 export type BlockSnapshot = components["schemas"]["BlockSnapshot"];
 export type CameraConfig = components["schemas"]["CameraConfig"];
 export type DisplayPayload = components["schemas"]["DisplayPayload"];
 export type Incident = components["schemas"]["Incident"];
 export type IngestAck = components["schemas"]["IngestAck"];
+export type LoginRequest = components["schemas"]["LoginRequest"];
+export type LoginResponse = components["schemas"]["LoginResponse"];
 export type Lot = components["schemas"]["Lot"];
+export type LotPatch = components["schemas"]["LotPatch"];
 export type LotSnapshot = components["schemas"]["LotSnapshot"];
 export type LotSnapshotUpdated = components["schemas"]["LotSnapshotUpdated"];
 export type LotStatus = components["schemas"]["LotStatus"];
@@ -13,7 +19,10 @@ export type Notification = components["schemas"]["Notification"];
 export type Officer = components["schemas"]["Officer"];
 export type OfficerNotificationDetail = components["schemas"]["OfficerNotificationDetail"];
 export type Problem = components["schemas"]["Problem"];
+export type Slot = components["schemas"]["Slot"];
+export type SlotInput = components["schemas"]["SlotInput"];
 export type SlotObservationBatch = components["schemas"]["SlotObservationBatch"];
+export type SlotReplaceRequest = components["schemas"]["SlotReplaceRequest"];
 export type TelegramOutbound = components["schemas"]["TelegramOutbound"];
 export type Thresholds = components["schemas"]["Thresholds"];
 export type ViolationReport = components["schemas"]["ViolationReport"];
@@ -24,6 +33,21 @@ export type CameraHealth = "online" | "offline" | "unknown";
 export type OfficerRole = "patrol" | "gate";
 export type IncidentType = "outside_marking" | "lot_full" | "event_early_warning";
 export type IncidentStatus = "open" | "acknowledged" | "resolved" | "expired";
+export type DashboardRole = "head_security" | "upt_k3l" | "leadership" | "system_admin";
+
+export interface DashboardUserRecord {
+  id: string;
+  username: string;
+  name: string;
+  passwordSalt: string;
+  passwordHash: string;
+  roles: DashboardRole[];
+}
+
+export interface AuthContext {
+  userId: string;
+  roles: DashboardRole[];
+}
 
 export interface GeoPoint {
   lat: number;

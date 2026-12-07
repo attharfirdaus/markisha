@@ -1,7 +1,18 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import type { SlotObservationBatch, ViolationReport } from "../domain/types.ts";
+import type { ValidateFunction } from "ajv";
+import type {
+  BlockCreate,
+  BlockPatch,
+  LoginRequest,
+  Lot,
+  LotPatch,
+  SlotObservationBatch,
+  SlotReplaceRequest,
+  Thresholds,
+  ViolationReport,
+} from "../domain/types.ts";
 
 const require = createRequire(import.meta.url);
 const addFormats = require("ajv-formats") as (ajv: Ajv2020) => unknown;
@@ -12,38 +23,118 @@ function loadSchema(relativePath: string): object {
   return JSON.parse(readFileSync(new URL(relativePath, schemaRoot), "utf8")) as object;
 }
 
+const IDS = {
+  uuid: "https://markisha.local/contracts/schemas/common/uuid.schema.json",
+  slug: "https://markisha.local/contracts/schemas/common/slug.schema.json",
+  timestamp: "https://markisha.local/contracts/schemas/common/timestamp.schema.json",
+  boundingBox: "https://markisha.local/contracts/schemas/common/bounding-box.schema.json",
+  geoPoint: "https://markisha.local/contracts/schemas/common/geo-point.schema.json",
+  polygon: "https://markisha.local/contracts/schemas/common/polygon.schema.json",
+  lotId: "https://markisha.local/contracts/schemas/common/lot-id.schema.json",
+  lotKind: "https://markisha.local/contracts/schemas/domain/lot-kind.schema.json",
+  lot: "https://markisha.local/contracts/schemas/domain/lot.schema.json",
+  lotPatch: "https://markisha.local/contracts/schemas/domain/lot-patch.schema.json",
+  block: "https://markisha.local/contracts/schemas/domain/block.schema.json",
+  blockCreate: "https://markisha.local/contracts/schemas/domain/block-create.schema.json",
+  blockPatch: "https://markisha.local/contracts/schemas/domain/block-patch.schema.json",
+  slot: "https://markisha.local/contracts/schemas/domain/slot.schema.json",
+  slotInput: "https://markisha.local/contracts/schemas/domain/slot-input.schema.json",
+  slotReplace: "https://markisha.local/contracts/schemas/domain/slot-replace-request.schema.json",
+  thresholds: "https://markisha.local/contracts/schemas/domain/thresholds.schema.json",
+  loginRequest: "https://markisha.local/contracts/schemas/domain/login-request.schema.json",
+  observationBatch: "https://markisha.local/contracts/schemas/ingest/slot-observation-batch.schema.json",
+  violationReport: "https://markisha.local/contracts/schemas/ingest/violation-report.schema.json",
+} as const;
+
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);
 
-for (const schema of [
-  "common/uuid.schema.json",
-  "common/slug.schema.json",
-  "common/timestamp.schema.json",
-  "common/bounding-box.schema.json",
-]) {
-  ajv.addSchema(loadSchema(schema));
+for (const [file, id] of [
+  ["common/uuid.schema.json", IDS.uuid],
+  ["common/slug.schema.json", IDS.slug],
+  ["common/timestamp.schema.json", IDS.timestamp],
+  ["common/bounding-box.schema.json", IDS.boundingBox],
+  ["common/geo-point.schema.json", IDS.geoPoint],
+  ["common/polygon.schema.json", IDS.polygon],
+  ["common/lot-id.schema.json", IDS.lotId],
+  ["domain/lot-kind.schema.json", IDS.lotKind],
+  ["domain/lot.schema.json", IDS.lot],
+  ["domain/lot-patch.schema.json", IDS.lotPatch],
+  ["domain/block.schema.json", IDS.block],
+  ["domain/block-create.schema.json", IDS.blockCreate],
+  ["domain/block-patch.schema.json", IDS.blockPatch],
+  ["domain/slot.schema.json", IDS.slot],
+  ["domain/slot-input.schema.json", IDS.slotInput],
+  ["domain/slot-replace-request.schema.json", IDS.slotReplace],
+  ["domain/thresholds.schema.json", IDS.thresholds],
+  ["domain/login-request.schema.json", IDS.loginRequest],
+  ["ingest/slot-observation-batch.schema.json", IDS.observationBatch],
+  ["ingest/violation-report.schema.json", IDS.violationReport],
+] as const) {
+  const schema = loadSchema(file);
+  const declared = (schema as { $id?: string }).$id;
+  if (declared !== id) throw new Error(`Schema id mismatch for ${file}: ${declared}`);
+  ajv.addSchema(schema);
 }
 
-const validateBatch = ajv.compile<SlotObservationBatch>(
-  loadSchema("ingest/slot-observation-batch.schema.json"),
-);
-const validateViolation = ajv.compile<ViolationReport>(
-  loadSchema("ingest/violation-report.schema.json"),
-);
+function validator<T>(id: string): ValidateFunction<T> {
+  const compiled = ajv.getSchema<T>(id);
+  if (!compiled) throw new Error(`Schema not registered: ${id}`);
+  return compiled;
+}
+
+const validateBatch = validator<SlotObservationBatch>(IDS.observationBatch);
+const validateViolation = validator<ViolationReport>(IDS.violationReport);
+const validateLogin = validator<LoginRequest>(IDS.loginRequest);
+const validateLot = validator<Lot>(IDS.lot);
+const validateLotPatch = validator<LotPatch>(IDS.lotPatch);
+const validateBlockCreate = validator<BlockCreate>(IDS.blockCreate);
+const validateBlockPatch = validator<BlockPatch>(IDS.blockPatch);
+const validateSlotReplace = validator<SlotReplaceRequest>(IDS.slotReplace);
+const validateThresholds = validator<Thresholds>(IDS.thresholds);
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; errors: string };
 
-function errorsText(): string {
-  return ajv.errorsText(ajv.errors, { separator: "; " });
+function parse<T>(validate: ValidateFunction<T>, body: unknown): Validation<T> {
+  if (!validate(body)) {
+    return { ok: false, errors: ajv.errorsText(validate.errors, { separator: "; " }) };
+  }
+  return { ok: true, value: body as T };
 }
 
 /** Validates a request body against the committed contract schema (2020-12). */
 export function parseObservationBatch(body: unknown): Validation<SlotObservationBatch> {
-  if (!validateBatch(body)) return { ok: false, errors: errorsText() };
-  return { ok: true, value: body as SlotObservationBatch };
+  return parse(validateBatch, body);
 }
 
 export function parseViolationReport(body: unknown): Validation<ViolationReport> {
-  if (!validateViolation(body)) return { ok: false, errors: errorsText() };
-  return { ok: true, value: body as ViolationReport };
+  return parse(validateViolation, body);
+}
+
+export function parseLoginRequest(body: unknown): Validation<LoginRequest> {
+  return parse(validateLogin, body);
+}
+
+export function parseLot(body: unknown): Validation<Lot> {
+  return parse(validateLot, body);
+}
+
+export function parseLotPatch(body: unknown): Validation<LotPatch> {
+  return parse(validateLotPatch, body);
+}
+
+export function parseBlockCreate(body: unknown): Validation<BlockCreate> {
+  return parse(validateBlockCreate, body);
+}
+
+export function parseBlockPatch(body: unknown): Validation<BlockPatch> {
+  return parse(validateBlockPatch, body);
+}
+
+export function parseSlotReplaceRequest(body: unknown): Validation<SlotReplaceRequest> {
+  return parse(validateSlotReplace, body);
+}
+
+export function parseThresholds(body: unknown): Validation<Thresholds> {
+  return parse(validateThresholds, body);
 }
