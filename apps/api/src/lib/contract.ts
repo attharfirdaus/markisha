@@ -5,6 +5,8 @@ import type { ValidateFunction } from "ajv";
 import type {
   BlockCreate,
   BlockPatch,
+  EventCreate,
+  EventPatch,
   LoginRequest,
   Lot,
   LotPatch,
@@ -41,6 +43,10 @@ const IDS = {
   slotInput: "https://markisha.local/contracts/schemas/domain/slot-input.schema.json",
   slotReplace: "https://markisha.local/contracts/schemas/domain/slot-replace-request.schema.json",
   thresholds: "https://markisha.local/contracts/schemas/domain/thresholds.schema.json",
+  eventAlternative: "https://markisha.local/contracts/schemas/domain/event-alternative.schema.json",
+  event: "https://markisha.local/contracts/schemas/domain/event.schema.json",
+  eventCreate: "https://markisha.local/contracts/schemas/domain/event-create.schema.json",
+  eventPatch: "https://markisha.local/contracts/schemas/domain/event-patch.schema.json",
   loginRequest: "https://markisha.local/contracts/schemas/domain/login-request.schema.json",
   observationBatch: "https://markisha.local/contracts/schemas/ingest/slot-observation-batch.schema.json",
   violationReport: "https://markisha.local/contracts/schemas/ingest/violation-report.schema.json",
@@ -67,6 +73,10 @@ for (const [file, id] of [
   ["domain/slot-input.schema.json", IDS.slotInput],
   ["domain/slot-replace-request.schema.json", IDS.slotReplace],
   ["domain/thresholds.schema.json", IDS.thresholds],
+  ["domain/event-alternative.schema.json", IDS.eventAlternative],
+  ["domain/event.schema.json", IDS.event],
+  ["domain/event-create.schema.json", IDS.eventCreate],
+  ["domain/event-patch.schema.json", IDS.eventPatch],
   ["domain/login-request.schema.json", IDS.loginRequest],
   ["ingest/slot-observation-batch.schema.json", IDS.observationBatch],
   ["ingest/violation-report.schema.json", IDS.violationReport],
@@ -92,6 +102,8 @@ const validateBlockCreate = validator<BlockCreate>(IDS.blockCreate);
 const validateBlockPatch = validator<BlockPatch>(IDS.blockPatch);
 const validateSlotReplace = validator<SlotReplaceRequest>(IDS.slotReplace);
 const validateThresholds = validator<Thresholds>(IDS.thresholds);
+const validateEventCreate = validator<EventCreate>(IDS.eventCreate);
+const validateEventPatch = validator<EventPatch>(IDS.eventPatch);
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; errors: string };
 
@@ -137,4 +149,12 @@ export function parseSlotReplaceRequest(body: unknown): Validation<SlotReplaceRe
 
 export function parseThresholds(body: unknown): Validation<Thresholds> {
   return parse(validateThresholds, body);
+}
+
+export function parseEventCreate(body: unknown): Validation<EventCreate> {
+  return parse(validateEventCreate, body);
+}
+
+export function parseEventPatch(body: unknown): Validation<EventPatch> {
+  return parse(validateEventPatch, body);
 }

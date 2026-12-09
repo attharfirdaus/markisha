@@ -3,7 +3,7 @@
 Fastify + TypeScript, running directly on Node 26 (type stripping). It implements the contract in
 `packages/contracts`; the wire shapes are the generated types, not hand-written copies.
 
-## Implemented (BE-01, BE-02, BE-03, BE-06)
+## Implemented (BE-01, BE-02, BE-03, BE-04, BE-05, BE-06)
 
 | Method | Path | Notes |
 |---|---|---|
@@ -11,8 +11,11 @@ Fastify + TypeScript, running directly on Node 26 (type stripping). It implement
 | POST | `/api/v1/auth/login` | local accounts, HS256 JWT, 8 h |
 | GET | `/api/v1/public/lots` | cursor pagination (`cursor`, `limit`) |
 | GET | `/api/v1/public/lots/{lot_id}` | partial/stale per block |
+| GET | `/api/v1/public/lots/{lot_id}/prediction` | baseline L3 prediction, `eta_minutes` 5–15 |
+| GET | `/api/v1/public/events` | public event calendar |
+| GET | `/api/v1/public/event-mode` | announced/active events; alternatives sorted by free slots |
 | GET | `/api/v1/public/displays/{display_id}` | screen payload |
-| GET | `/api/v1/public/stream` | SSE: `lot.snapshot.updated` |
+| GET | `/api/v1/public/stream` | SSE: `lot.snapshot.updated`, `event_mode.updated` |
 | GET | `/api/v1/ingest/cameras/{camera_id}/config` | polygons + thresholds; `serviceAuth` |
 | POST | `/api/v1/ingest/cameras/{camera_id}/observations` | idempotent on `observation_id`; `serviceAuth` |
 | POST | `/api/v1/ingest/cameras/{camera_id}/violations` | multipart metadata + JPEG; `serviceAuth` |
@@ -26,6 +29,12 @@ Fastify + TypeScript, running directly on Node 26 (type stripping). It implement
 | PATCH/DELETE | `/api/v1/admin/blocks/{block_id}` | update/delete a block |
 | GET/PUT | `/api/v1/admin/blocks/{block_id}/slots` | calibration bulk get/replace |
 | GET/PUT | `/api/v1/admin/config/thresholds` | business-rule configuration |
+| GET/POST | `/api/v1/admin/events` | event list/register (RB-12: at least H-3) |
+| GET/PATCH/DELETE | `/api/v1/admin/events/{event_id}` | event detail/update/delete |
+| GET | `/api/v1/admin/analytics/occupancy` | hourly/daily occupancy per lot |
+| GET | `/api/v1/admin/analytics/response-times` | K1/K5/K10 medians |
+| GET | `/api/v1/admin/reports/events/{event_id}` | post-event report (F-11) |
+| GET | `/api/v1/admin/reports/periodic` | periodic leadership report (F-11) |
 
 Business rules are enforced in `src/domain/snapshot.ts` and `src/store/memory.ts`:
 
@@ -37,6 +46,16 @@ Business rules are enforced in `src/domain/snapshot.ts` and `src/store/memory.ts
 - RB-09 photo deleted and `photo_ref` nulled when the notification is resolved.
 - BE-03 notifications go through a Telegram bot adapter (ADR 0002), with signed acknowledge/resolve
   links as Telegram inline buttons.
+- RB-12 events must be registered at least `event_announce_days_before` days before `starts_at`;
+  `announce_from` defaults from the same threshold.
+- F-09 event mode is `announced` from `announce_from` and `active` from
+  `starts_at - event_mode_lead_minutes`; internal alternatives are ordered by live free slots.
+- F-10/RB-14/RB-15 an active event pocket at `event_warning_pct` notifies the area and gate
+  officers, at most once per pocket per `event_warning_cooldown_minutes`.
+- F-12 prediction uses the historical baseline for the same Jakarta hour and weekday over
+  `review_period_days`, falling back to current free slots until history exists.
+- F-11 reports are computed from `occupancy_history`, incidents and notification acknowledgements;
+  `vehicles_entered_after_full` stays null until a gate-log source exists (OQ-7).
 
 ## Storage
 

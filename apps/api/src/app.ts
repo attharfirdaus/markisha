@@ -12,9 +12,11 @@ import {
   type TelegramAdapter,
 } from "./notifications/telegram.ts";
 import { registerAdminRoutes } from "./routes/admin.ts";
+import { registerEventRoutes } from "./routes/events.ts";
 import { registerIngestRoutes } from "./routes/ingest.ts";
 import { registerOfficerRoutes } from "./routes/officer.ts";
 import { registerPublicRoutes } from "./routes/public.ts";
+import { registerReportRoutes } from "./routes/reports.ts";
 import { MemoryStore } from "./store/memory.ts";
 
 type Health = components["schemas"]["Health"];
@@ -110,9 +112,11 @@ export function buildApp(options: BuildOptions = {}) {
   }));
 
   registerPublicRoutes(app, deps);
+  registerEventRoutes(app, deps);
   registerIngestRoutes(app, deps);
   registerOfficerRoutes(app, deps);
   registerAdminRoutes(app, deps);
+  registerReportRoutes(app, deps);
 
   app.setNotFoundHandler((request, reply) => {
     sendProblem(
