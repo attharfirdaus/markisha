@@ -14,9 +14,17 @@ type Params<P extends JsonGetPath> = Op<P>["parameters"];
 type PathParams<P extends JsonGetPath> = Params<P> extends { path?: infer T } ? NonNullable<T> : never;
 type QueryParams<P extends JsonGetPath> = Params<P> extends { query?: infer T } ? NonNullable<T> : never;
 
-const BASE_URL = process.env.MARKISHA_API_BASE_URL ?? "http://localhost:3001/api/v1";
+export const API_BASE = process.env.MARKISHA_API_BASE_URL ?? "http://localhost:3001/api/v1";
 
-/** Typed GET against the Markisha API. Throws on non-2xx (body is RFC 9457 problem+json). */
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Typed GET against the Markisha API. Throws ApiError on non-2xx (body is RFC 9457 problem+json). */
 export async function apiGet<P extends JsonGetPath>(
   path: P,
   options: { path?: PathParams<P>; query?: QueryParams<P>; init?: RequestInit } = {},
@@ -24,11 +32,17 @@ export async function apiGet<P extends JsonGetPath>(
   const resolved = path.replace(/\{(\w+)\}/g, (_, key: string) =>
     encodeURIComponent(String((options.path as Record<string, unknown> | undefined)?.[key])),
   );
-  const url = new URL(BASE_URL + resolved);
+  const url = new URL(API_BASE + resolved);
   for (const [k, v] of Object.entries((options.query ?? {}) as Record<string, unknown>))
     if (v !== undefined) url.searchParams.set(k, String(v));
 
-  const res = await fetch(url, { ...options.init, headers: { accept: "application/json", ...options.init?.headers } });
-  if (!res.ok) throw new Error(`GET ${resolved} failed: ${res.status} ${await res.text()}`);
+  // Live data: never cached; a hung API must not hang the kiosk render.
+  const res = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+    ...options.init,
+    headers: { accept: "application/json", ...options.init?.headers },
+  });
+  if (!res.ok) throw new ApiError(res.status, `GET ${resolved} failed: ${res.status} ${await res.text()}`);
   return res.json() as Promise<Ok<P>>;
 }

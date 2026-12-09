@@ -5,19 +5,22 @@ import s from "../admin.module.css";
 
 export default async function AdminHome() {
   const { user } = await requireUser();
-  const lots = listLots();
-  const blocks = listBlocks();
-  const uncalibrated = blocks.filter((b) => listSlots(b.id).length === 0).length;
-  const t = getThresholds();
+  const configure = user.roles.includes("upt_k3l");
+  // Only upt_k3l may read config; other roles get the short note below.
+  const lots = configure ? await listLots() : [];
+  const blocks = (await Promise.all(lots.map((l) => listBlocks(l.id)))).flat();
+  const slotCounts = await Promise.all(blocks.map(async (b) => (await listSlots(b.id)).length));
+  const uncalibrated = slotCounts.filter((n) => n === 0).length;
+  const t = configure ? await getThresholds() : null;
   return (
     <>
       <div className={s.pageHead}>
         <div>
-          <h1 className={s.h1}>Halo, {user.name}</h1>
+          <h1 className={s.h1}>Halo, {user.username}</h1>
           <p className={s.lead}>Konfigurasi yang dipakai detector dan halaman publik.</p>
         </div>
       </div>
-      {!user.roles.includes("upt_k3l") ? (
+      {!configure || !t ? (
         <p className={s.lead}>Menu untuk peran Anda (rekap notifikasi, laporan) menyusul di tiket dashboard berikutnya.</p>
       ) : (
       <div className={s.tiles}>

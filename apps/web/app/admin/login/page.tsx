@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { currentUser, DEMO_ACCOUNTS, DUMMY_AUTH } from "../../../lib/admin/auth";
+import { currentUser } from "../../../lib/admin/auth";
 import s from "../admin.module.css";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk dashboard", robots: { index: false } };
 
-export default async function LoginPage() {
-  if (await currentUser()) redirect("/admin");
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sesi?: string }> }) {
+  // `sesi=habis`: the API rejected the stored token, so ignore it and let the user sign in again.
+  const expired = (await searchParams).sesi === "habis";
+  if (!expired && (await currentUser())) redirect("/admin");
   return (
     <main className={s.loginPage}>
       <div className={`${s.card} ${s.loginCard}`}>
@@ -16,17 +18,16 @@ export default async function LoginPage() {
           <h1 className={s.h1}>Masuk dashboard</h1>
           <p className={s.hint}>Untuk UPT K3L, kepala satpam, pimpinan, dan admin sistem.</p>
         </div>
+        {expired && (
+          <p className={s.alert} role="alert">
+            Sesi berakhir. Silakan masuk lagi.
+          </p>
+        )}
         <LoginForm />
-        {DUMMY_AUTH && (
+        {process.env.NODE_ENV !== "production" && (
           <p className={s.demo}>
-            Mode demo (data dummy):{" "}
-            {DEMO_ACCOUNTS.map((a, i) => (
-              <span key={a.username}>
-                {i > 0 && " · "}
-                <code>{a.username}</code> ({a.name})
-              </span>
-            ))}
-            . Kata sandi ada di <code>apps/web/lib/admin/auth.ts</code>.
+            Mode pengembangan: API menyediakan akun demo <code>k3l</code>, <code>satpam</code>, <code>pimpinan</code>,{" "}
+            <code>admin</code> (lihat <code>apps/api/README.md</code>).
           </p>
         )}
       </div>

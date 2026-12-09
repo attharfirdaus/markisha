@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getDisplayPayload, getEventMode, toScenario } from "../../../lib/public-data";
+import { getDisplayPayload, getEventMode, getLotSnapshots, toScenario } from "../../../lib/public-data";
 import { KioskBoard } from "./kiosk-board";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,13 @@ export default async function DisplayPage({
 }) {
   const { displayId } = await params;
   const scenario = toScenario((await searchParams).skenario);
-  const [payload, eventMode] = await Promise.all([getDisplayPayload(displayId, scenario), getEventMode(scenario)]);
+  const [payload, eventMode, lots] = await Promise.all([
+    getDisplayPayload(displayId, scenario),
+    getEventMode(scenario),
+    getLotSnapshots(scenario),
+  ]);
   if (!payload) notFound();
-  return <KioskBoard payload={payload} eventMode={eventMode} />;
+  // Event lines name lots that may not be on this screen.
+  const lotNames = Object.fromEntries(lots.map((l) => [l.lot_id, l.name]));
+  return <KioskBoard payload={payload} eventMode={eventMode} lotNames={lotNames} />;
 }

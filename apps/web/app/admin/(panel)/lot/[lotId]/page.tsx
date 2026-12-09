@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Ubah lot" };
 export default async function EditLotPage({ params }: { params: Promise<{ lotId: string }> }) {
   const { user, allowed } = await requireUser("upt_k3l");
   if (!allowed) return <Forbidden roles={user.roles} />;
-  const lot = getLot((await params).lotId);
+  const lot = await getLot((await params).lotId);
   if (!lot) notFound();
   return (
     <>

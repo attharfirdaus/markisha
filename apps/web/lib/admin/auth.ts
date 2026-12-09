@@ -1,62 +1,63 @@
-// Dashboard session. Dummy accounts stand in for POST /auth/login (OQ-3: local accounts + JWT).
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+// Dashboard session: the API's JWT (POST /auth/login) kept in an httpOnly cookie.
+// The API verifies the token on every /admin call; the web only reads its claims to gate the UI.
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { Role } from "./store";
+import type { components } from "@markisha/contracts";
+import { API_BASE } from "../api";
 
-export const COOKIE = "markisha_session";
-const TTL_MS = 8 * 60 * 60 * 1000;
+export type Role = components["schemas"]["LoginResponse"]["roles"][number];
+export type User = { username: string; roles: Role[] };
 
-/** Dummy login never runs in production unless explicitly enabled for a demo. */
-export const DUMMY_AUTH = process.env.NODE_ENV !== "production" || process.env.MARKISHA_DUMMY_AUTH === "1";
+const TOKEN = "markisha_token";
+const USER = "markisha_user";
+const COOKIE = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/admin" } as const;
 
-// Demo-only fixture accounts (not real credentials). head_security exists to demo 403 on config pages.
-export const DEMO_ACCOUNTS = [
-  { username: "k3l", password: "markisha-demo", name: "Petugas UPT K3L", roles: ["upt_k3l"] as Role[] },
-  { username: "satpam", password: "markisha-demo", name: "Kepala Satpam", roles: ["head_security"] as Role[] },
-];
-
-export type User = { username: string; name: string; roles: Role[] };
-type Session = { user: User; expiresAt: number };
-
-const g = globalThis as { __markishaSessions?: Map<string, Session> };
-const sessions = (g.__markishaSessions ??= new Map());
-
-const digest = (s: string) => createHash("sha256").update(s).digest();
-
-export function verify(username: string, password: string): User | null {
-  if (!DUMMY_AUTH) return null;
-  const acc = DEMO_ACCOUNTS.find((a) => a.username === username);
-  // Compare digests so timing does not leak password length or prefix.
-  const ok = timingSafeEqual(digest(acc?.password ?? randomUUID()), digest(password));
-  return acc && ok ? { username: acc.username, name: acc.name, roles: acc.roles } : null;
-}
-
-export async function startSession(user: User) {
-  const id = randomUUID();
-  const expiresAt = Date.now() + TTL_MS;
-  sessions.set(id, { user, expiresAt });
-  (await cookies()).set(COOKIE, id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/admin",
-    expires: expiresAt,
-  });
-}
-
-export async function endSession() {
+/** Returns null on success, else an Indonesian message for the form. */
+export async function login(username: string, password: string): Promise<string | null> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/auth/login`, {
+      method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+  } catch {
+    return "Server dashboard tidak bisa dihubungi. Coba lagi sebentar.";
+  }
+  if (res.status === 401) return "Nama pengguna atau kata sandi salah.";
+  if (!res.ok) return `Login gagal (${res.status}). Coba lagi.`;
+  const body = (await res.json()) as components["schemas"]["LoginResponse"];
+  const expires = new Date(body.expires_at);
   const jar = await cookies();
-  const id = jar.get(COOKIE)?.value;
-  if (id) sessions.delete(id);
-  jar.delete({ name: COOKIE, path: "/admin" });
+  jar.set(TOKEN, body.access_token, { ...COOKIE, expires });
+  jar.set(USER, username, { ...COOKIE, expires });
+  return null;
 }
 
+export async function logout() {
+  const jar = await cookies();
+  jar.delete({ name: TOKEN, path: "/admin" });
+  jar.delete({ name: USER, path: "/admin" });
+}
+
+export async function bearer(): Promise<string | undefined> {
+  return (await cookies()).get(TOKEN)?.value;
+}
+
+/** Claims from the token payload; signature is the API's job. */
 export async function currentUser(): Promise<User | null> {
-  const id = (await cookies()).get(COOKIE)?.value;
-  const s = id ? sessions.get(id) : undefined;
-  if (!s || s.expiresAt < Date.now()) return null;
-  return s.user;
+  const jar = await cookies();
+  const token = jar.get(TOKEN)?.value;
+  if (!token) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")) as { roles?: Role[]; exp?: number };
+    if (!claims.exp || claims.exp * 1000 < Date.now() || !Array.isArray(claims.roles)) return null;
+    return { username: jar.get(USER)?.value ?? "", roles: claims.roles };
+  } catch {
+    return null;
+  }
 }
 
 /** Pages: redirect to login when signed out. Returns the user and whether it holds `role`. */
@@ -66,7 +67,7 @@ export async function requireUser(role?: Role): Promise<{ user: User; allowed: b
   return { user, allowed: !role || user.roles.includes(role) };
 }
 
-/** Server actions: same check, but never trust that the page already ran it. */
+/** Server actions: cheap UI-side check before calling the API (which enforces it again). */
 export async function canConfigure(): Promise<boolean> {
   return (await currentUser())?.roles.includes("upt_k3l") ?? false;
 }

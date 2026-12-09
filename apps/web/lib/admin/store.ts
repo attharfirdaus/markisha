@@ -1,88 +1,90 @@
-// Dummy admin backend: in-memory stand-in for /admin/* until apps/api implements them.
-// ponytail: one process, lost on restart; swap each function for apiGet/apiSend against the contract paths.
+// Admin data access: thin client over the contract's /admin/* endpoints, authenticated with the session JWT.
 import type { components } from "@markisha/contracts";
+import { redirect } from "next/navigation";
+import { API_BASE } from "../api";
+import { bearer } from "./auth";
 import { THRESHOLDS_SCHEMA } from "./contract";
 
-export type Lot = components["schemas"]["Lot"];
-export type Block = components["schemas"]["Block"];
-export type Slot = components["schemas"]["Slot"];
-export type SlotInput = components["schemas"]["SlotInput"];
-export type Thresholds = components["schemas"]["Thresholds"];
-export type Role = components["schemas"]["LoginResponse"]["roles"][number];
+type S = components["schemas"];
+export type Lot = S["Lot"];
+export type Block = S["Block"];
+export type Slot = S["Slot"];
+export type SlotInput = S["SlotInput"];
+export type Thresholds = S["Thresholds"];
+export type { Role } from "./auth";
 
 export const DEFAULT_THRESHOLDS = Object.fromEntries(
   Object.entries(THRESHOLDS_SCHEMA.properties).map(([k, v]) => [k, v.default]),
 ) as Thresholds;
 
-// Perspective-ish row of six bays across a 1280×720 camera frame.
-const bay = (i: number): [number, number][] => {
-  const x = 150 + i * 170;
-  return [
-    [x, 330],
-    [x + 150, 330],
-    [x + 175, 600],
-    [x - 15, 600],
-  ];
-};
+export type Result<T> = { ok: true; data: T } | { ok: false; status: number; detail: string };
 
-function seed() {
-  const lots: Lot[] = [
-    { id: "labtek-5", name: "Labtek V", kind: "faculty_lot", location: { lat: -6.8907, lng: 107.6101 }, capacity_official: 40, is_active: true },
-    { id: "labtek-8", name: "Labtek VIII", kind: "faculty_lot", location: { lat: -6.8899, lng: 107.6098 }, capacity_official: 30, is_active: true },
-    { id: "aula-timur", name: "Kantong Aula Timur", kind: "event_pocket", location: { lat: -6.8935, lng: 107.6112 }, capacity_official: 45, is_active: true },
-    { id: "aula-barat", name: "Kantong Aula Barat", kind: "event_pocket", location: { lat: -6.8936, lng: 107.6091 }, capacity_official: 35, is_active: true },
-  ];
-  const blocks: Block[] = [
-    { id: "labtek-5-b1", lot_id: "labtek-5", name: "Blok utara", camera_id: "cam-labtek-5-a" },
-    { id: "labtek-5-b2", lot_id: "labtek-5", name: "Blok selatan", camera_id: "cam-labtek-5-b" },
-    { id: "labtek-8-b1", lot_id: "labtek-8", name: "Blok depan", camera_id: "cam-labtek-8-a" },
-    { id: "aula-timur-b1", lot_id: "aula-timur", name: "Kantong timur", camera_id: null },
-    { id: "aula-barat-b1", lot_id: "aula-barat", name: "Kantong barat", camera_id: "cam-aula-barat-a" },
-  ];
-  const slots = new Map<string, Slot[]>([
-    [
-      "labtek-5-b1",
-      [0, 1, 2, 3, 4, 5].map((i) => {
-        const code = `A0${i + 1}`;
-        return {
-          id: `labtek-5-b1-${code.toLowerCase()}`,
-          block_id: "labtek-5-b1",
-          code,
-          polygon: bay(i),
-          is_reserved: i === 0,
-          reserved_label: i === 0 ? "Dekan" : null,
-        };
-      }),
-    ],
-  ]);
-  return { lots, blocks, slots, thresholds: { ...DEFAULT_THRESHOLDS } };
+async function call<T>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown): Promise<Result<T>> {
+  const token = await bearer();
+  const res = await fetch(API_BASE + path, {
+    method,
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+    headers: {
+      accept: "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(body === undefined ? {} : { "content-type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  // Token rejected (expired, revoked, or API secret changed): sign in again.
+  if (res.status === 401) redirect("/admin/login?sesi=habis");
+  if (!res.ok) {
+    const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
+    return { ok: false, status: res.status, detail: problem?.detail ?? res.statusText };
+  }
+  return { ok: true, data: (res.status === 204 ? undefined : await res.json()) as T };
 }
 
-const g = globalThis as { __markishaAdmin?: ReturnType<typeof seed> };
-const db = (g.__markishaAdmin ??= seed());
-
-export const listLots = () => db.lots;
-export const getLot = (id: string) => db.lots.find((l) => l.id === id);
-export const createLot = (lot: Lot) => void db.lots.push(lot);
-export function patchLot(id: string, patch: Partial<Omit<Lot, "id">>) {
-  const lot = getLot(id);
-  if (lot) Object.assign(lot, patch);
-}
-/** Contract: 409 while blocks still reference the lot. */
-export function deleteLot(id: string): "ok" | "conflict" {
-  if (db.blocks.some((b) => b.lot_id === id)) return "conflict";
-  db.lots = db.lots.filter((l) => l.id !== id);
-  return "ok";
+/** Reads: a failure is a bug or an outage, so let the error boundary show it. */
+async function read<T>(path: string): Promise<T> {
+  const r = await call<T>("GET", path);
+  if (!r.ok) throw new Error(`GET ${path}: ${r.status} ${r.detail}`);
+  return r.data;
 }
 
-export const listBlocks = (lotId?: string) => db.blocks.filter((b) => !lotId || b.lot_id === lotId);
-export const getBlock = (id: string) => db.blocks.find((b) => b.id === id);
-export const listSlots = (blockId: string) => db.slots.get(blockId) ?? [];
-export function replaceSlots(blockId: string, slots: SlotInput[]): Slot[] {
-  const next = slots.map((s) => ({ ...s, block_id: blockId, reserved_label: s.reserved_label ?? null }));
-  db.slots.set(blockId, next);
-  return next;
+async function readAll<T>(path: string): Promise<T[]> {
+  const out: T[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: { data: T[]; page: { next_cursor: string | null } } = await read(
+      `${path}?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    );
+    out.push(...page.data);
+    cursor = page.page.next_cursor;
+  } while (cursor);
+  return out;
 }
 
-export const getThresholds = () => db.thresholds;
-export const putThresholds = (t: Thresholds) => void (db.thresholds = t);
+const enc = encodeURIComponent;
+
+export const listLots = () => readAll<Lot>("/admin/lots");
+export async function getLot(id: string): Promise<Lot | undefined> {
+  const r = await call<Lot>("GET", `/admin/lots/${enc(id)}`);
+  if (r.ok) return r.data;
+  if (r.status === 404) return undefined;
+  throw new Error(r.detail);
+}
+export const createLot = (lot: Lot) => call<Lot>("POST", "/admin/lots", lot);
+export const patchLot = (id: string, patch: Partial<Omit<Lot, "id">>) => call<Lot>("PATCH", `/admin/lots/${enc(id)}`, patch);
+export const deleteLot = (id: string) => call<void>("DELETE", `/admin/lots/${enc(id)}`);
+
+export const listBlocks = (lotId: string) => readAll<Block>(`/admin/lots/${enc(lotId)}/blocks`);
+/** No GET /admin/blocks/{id} in the contract: find it through the lots. */
+export async function getBlock(id: string): Promise<Block | undefined> {
+  for (const lot of await listLots()) {
+    const hit = (await listBlocks(lot.id)).find((b) => b.id === id);
+    if (hit) return hit;
+  }
+}
+export const listSlots = async (blockId: string) => (await read<{ data: Slot[] }>(`/admin/blocks/${enc(blockId)}/slots`)).data;
+export const replaceSlots = (blockId: string, slots: SlotInput[]) =>
+  call<{ data: Slot[] }>("PUT", `/admin/blocks/${enc(blockId)}/slots`, { slots });
+
+export const getThresholds = () => read<Thresholds>("/admin/config/thresholds");
+export const putThresholds = (t: Thresholds) => call<Thresholds>("PUT", "/admin/config/thresholds", t);

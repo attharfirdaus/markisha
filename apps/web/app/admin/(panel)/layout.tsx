@@ -22,7 +22,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <NavLinks configure={user.roles.includes("upt_k3l")} />
         <div className={s.who}>
           <span>
-            <strong>{user.name}</strong> · {user.roles.map((r) => ROLE_LABEL[r]).join(", ")}
+            <strong>{user.username}</strong> · {user.roles.map((r) => ROLE_LABEL[r]).join(", ")}
           </span>
           <form action={logout}>
             <button type="submit" className={`${s.btnGhost} ${s.btnSmall}`}>
