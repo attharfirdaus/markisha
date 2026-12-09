@@ -409,3 +409,100 @@
   font-size: 14px;
   color: var(--text-muted);
 }
+
+/* ---------------------------------------------------------------- events */
+.checkGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 16px;
+}
+.checkMeta {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.cellSub {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.badge[data-tone="past"] {
+  color: var(--text-muted);
+}
+.badge[data-tone="active"] {
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  border-color: transparent;
+}
+.rowActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- reports & analytics */
+.section {
+  display: grid;
+  gap: 12px;
+}
+.h2 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.kpi {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.kpiLabel {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.kpiValue {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.kpiSub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.filters .field {
+  min-width: 150px;
+}
+
+@media print {
+  .topbar,
+  .noPrint,
+  .pageHead button {
+    display: none !important;
+  }
+  .content {
+    padding: 0;
+    max-width: none;
+  }
+  .kpi,
+  .tableWrap,
+  .card {
+    break-inside: avoid;
+  }
+}

@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "Kalibrasi poligon" };
 export default async function CalibrationPage({ params }: { params: Promise<{ blockId: string }> }) {
   const { user, allowed } = await requireUser("upt_k3l");
   if (!allowed) return <Forbidden roles={user.roles} />;
-  const block = getBlock((await params).blockId);
+  const block = await getBlock((await params).blockId);
   if (!block) notFound();
-  const lot = getLot(block.lot_id);
+  const [lot, slots] = await Promise.all([getLot(block.lot_id), listSlots(block.id)]);
   return (
     <>
       <div>
@@ -25,7 +25,7 @@ export default async function CalibrationPage({ params }: { params: Promise<{ bl
           {lot?.name} · {block.name}
         </h1>
       </div>
-      <PolygonEditor block={block} initial={listSlots(block.id)} />
+      <PolygonEditor block={block} initial={slots} />
     </>
   );
 }

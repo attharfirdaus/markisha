@@ -16,7 +16,7 @@ export default async function ThresholdsPage() {
         <h1 className={s.h1}>Ambang &amp; parameter</h1>
         <p className={s.lead}>Aturan bisnis yang dipakai detector, web publik, dan Mode Acara. Batas nilai mengikuti kontrak API.</p>
       </div>
-      <ThresholdsForm current={getThresholds()} />
+      <ThresholdsForm current={await getThresholds()} />
     </>
   );
 }

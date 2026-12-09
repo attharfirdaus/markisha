@@ -13,7 +13,8 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
   const { user, allowed } = await requireUser("upt_k3l");
   if (!allowed) return <Forbidden roles={user.roles} />;
   const { disimpan, dihapus } = await searchParams;
-  const lots = listLots();
+  const lots = await listLots();
+  const blockCounts = await Promise.all(lots.map(async (l) => (await listBlocks(l.id)).length));
 
   return (
     <>
@@ -52,7 +53,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
             </tr>
           </thead>
           <tbody>
-            {lots.map((lot) => (
+            {lots.map((lot, i) => (
               <tr key={lot.id}>
                 <td>
                   <strong>{lot.name}</strong>
@@ -65,7 +66,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                   </span>
                 </td>
                 <td className={`${s.numCell} num`}>{lot.capacity_official}</td>
-                <td className={`${s.numCell} num`}>{listBlocks(lot.id).length}</td>
+                <td className={`${s.numCell} num`}>{blockCounts[i]}</td>
                 <td>
                   <span className={s.badge} data-tone={lot.is_active ? "on" : undefined}>
                     {lot.is_active ? "Aktif" : "Nonaktif"}

@@ -56,10 +56,10 @@ export function Field({
   );
 }
 
-export function Forbidden({ roles }: { roles: Role[] }) {
+export function Forbidden({ roles, only = ["upt_k3l"] }: { roles: Role[]; only?: Role[] }) {
   return (
     <div className={s.alert} role="alert">
-      <strong>Akses ditolak.</strong> Halaman ini khusus UPT K3L. Akun Anda berperan{" "}
+      <strong>Akses ditolak.</strong> Halaman ini khusus {only.map((r) => ROLE_LABEL[r]).join(" dan ")}. Akun Anda berperan{" "}
       {roles.map((r) => ROLE_LABEL[r]).join(", ")}.
     </div>
   );
