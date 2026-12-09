@@ -1,6 +1,6 @@
-import type { LotSnapshotUpdated } from "../domain/types.ts";
+import type { EventModeUpdated, LotSnapshotUpdated } from "../domain/types.ts";
 
-export type StreamEvent = LotSnapshotUpdated;
+export type StreamEvent = LotSnapshotUpdated | EventModeUpdated;
 export type StreamListener = (event: StreamEvent) => void;
 
 /** In-process fan-out for `GET /api/v1/public/stream` (N-02). */

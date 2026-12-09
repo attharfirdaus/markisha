@@ -1,5 +1,6 @@
 import type {
   BlockRecord,
+  EventRecord,
   IncidentRecord,
   LotRecord,
   NotificationRecord,
@@ -69,6 +70,28 @@ export function lotFullMessage(args: {
     recipient_officer_id: officer.id,
     chat_id: officer.telegramChatId,
     text: `${lot.name} penuh (100%) sejak ${wib(incident.startedAt)} WIB. Mohon atur arus kendaraan.`,
+    photo_url: null,
+    action_links: links(notification, ctx),
+  };
+}
+
+export function eventEarlyWarningMessage(args: {
+  notification: NotificationRecord;
+  officer: OfficerRecord;
+  incident: IncidentRecord;
+  lot: LotRecord;
+  event: EventRecord;
+  occupancyPct: number;
+  thresholdPct: number;
+  ctx: MessageContext;
+}): TelegramOutbound {
+  const { notification, officer, incident, lot, event, occupancyPct, thresholdPct, ctx } = args;
+  return {
+    notification_id: notification.id,
+    kind: "event_early_warning",
+    recipient_officer_id: officer.id,
+    chat_id: officer.telegramChatId,
+    text: `Peringatan dini acara ${event.name}: ${lot.name} sudah ${occupancyPct}% (ambang ${thresholdPct}%). Mohon siapkan arus kendaraan di area acara dan pos gerbang.`,
     photo_url: null,
     action_links: links(notification, ctx),
   };

@@ -1,10 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../deps.ts";
-import type { LotSnapshot } from "../domain/types.ts";
+import type { LotSnapshot, Prediction } from "../domain/types.ts";
+import { baselinePrediction } from "../domain/reports.ts";
+import { toWire } from "../domain/time.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../lib/pagination.ts";
 import { sendProblem } from "../lib/problem.ts";
 
 const BASE = "/api/v1";
+const DAY_MS = 86_400_000;
 
 export function registerPublicRoutes(app: FastifyInstance, deps: Deps): void {
   app.get<{ Querystring: { cursor?: string; limit?: string } }>(
@@ -61,6 +64,65 @@ export function registerPublicRoutes(app: FastifyInstance, deps: Deps): void {
         );
       }
       return snapshot;
+    },
+  );
+
+  app.get<{ Params: { lot_id: string }; Querystring: { eta_minutes?: string } }>(
+    `${BASE}/public/lots/:lot_id/prediction`,
+    async (request, reply) => {
+      const lot = deps.store.lot(request.params.lot_id);
+      if (!lot || !lot.isActive) {
+        return sendProblem(
+          reply,
+          request,
+          404,
+          "Not Found",
+          `Lot '${request.params.lot_id}' does not exist.`,
+        );
+      }
+      const etaMinutes = Number(request.query.eta_minutes);
+      if (!Number.isInteger(etaMinutes) || etaMinutes < 5 || etaMinutes > 15) {
+        return sendProblem(
+          reply,
+          request,
+          400,
+          "Bad Request",
+          "Query parameter 'eta_minutes' must be an integer between 5 and 15.",
+        );
+      }
+
+      const now = deps.now();
+      const snapshot = deps.store.snapshotForLot(
+        lot.id,
+        now,
+        deps.thresholds.stale_after_seconds,
+      );
+      if (!snapshot) {
+        return sendProblem(reply, request, 404, "Not Found", `Lot '${lot.id}' does not exist.`);
+      }
+
+      const targetMs = now.getTime() + etaMinutes * 60_000;
+      const samples = deps.store.samplesForLot(
+        lot.id,
+        targetMs - deps.thresholds.review_period_days * DAY_MS,
+        targetMs + 1,
+      );
+      const prediction = baselinePrediction({
+        samples,
+        targetMs,
+        reviewPeriodDays: deps.thresholds.review_period_days,
+        totalSlots: deps.store.configuredSlotCount(lot.id) || snapshot.total_slots,
+        currentFree: snapshot.free ?? 0,
+      });
+
+      const body: Prediction = {
+        lot_id: lot.id,
+        eta_minutes: etaMinutes,
+        predicted_free: prediction.predictedFree,
+        method: prediction.method,
+        generated_at: toWire(now),
+      };
+      return body;
     },
   );
 

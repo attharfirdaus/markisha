@@ -11,6 +11,9 @@ import type {
   DashboardUserRecord,
   DisplayPayload,
   DisplayRecord,
+  EventMode,
+  EventPatch,
+  EventRecord,
   IncidentRecord,
   IncidentType,
   Lot,
@@ -18,6 +21,7 @@ import type {
   LotRecord,
   LotSnapshot,
   NotificationRecord,
+  OccupancySample,
   OfficerRecord,
   ShiftRecord,
   SlotInput,
@@ -27,6 +31,7 @@ import type {
   Thresholds,
 } from "../domain/types.ts";
 import { computeBlockSnapshot, computeLotSnapshot } from "../domain/snapshot.ts";
+import { eventModeEntry, eventPhase } from "../domain/events.ts";
 import { latestWire, toWire } from "../domain/time.ts";
 import { DEFAULT_THRESHOLDS } from "../domain/thresholds.ts";
 import { hashPassword, newSalt, verifyPassword } from "../lib/password.ts";
@@ -115,10 +120,12 @@ export class MemoryStore {
   readonly notifications = new Map<string, NotificationRecord>();
   readonly photos = new Map<string, Buffer>();
   readonly dashboardUsers = new Map<string, DashboardUserRecord>();
+  readonly events = new Map<string, EventRecord>();
+  readonly occupancySamples = new Map<string, OccupancySample>();
 
   private readonly observationHashes = new Map<string, string>();
   private readonly violationKeys = new Map<string, string>();
-
+  private readonly earlyWarningLastSent = new Map<string, string>();
   constructor(now: Date = new Date(), options: { demoUsers?: boolean } = {}) {
     this.thresholds = { ...DEFAULT_THRESHOLDS };
     const demoUsers =
@@ -245,6 +252,18 @@ export class MemoryStore {
       startsAt: toWire(new Date(now.getTime() - 8 * 60 * 60 * 1000)),
       endsAt: toWire(new Date(now.getTime() + 8 * 60 * 60 * 1000)),
     });
+    this.shifts.push({
+      id: "6f7a8b9c-0d1e-4f2a-b3c4-d5e6f7a8b9c0",
+      officerId: GATE_OFFICER_ID,
+      lotIds: ["labtek-5", "labtek-8", "aula-timur", "aula-barat"],
+      startsAt: toWire(new Date(now.getTime() - 8 * 60 * 60 * 1000)),
+      endsAt: toWire(new Date(now.getTime() + 8 * 60 * 60 * 1000)),
+    });
+
+    for (const lot of this.lots.values()) {
+      const snapshot = this.snapshotForLot(lot.id, now, this.thresholds.stale_after_seconds);
+      if (snapshot) this.recordOccupancy(snapshot, toWire(now));
+    }
 
     if (demoUsers) {
       this.addDashboardUser("k3l", "Petugas UPT K3L", ["upt_k3l"]);
@@ -327,6 +346,14 @@ export class MemoryStore {
 
   slotsForBlock(blockId: string): SlotRecord[] {
     return [...this.slots.values()].filter((slot) => slot.blockId === blockId);
+  }
+
+  configuredSlotCount(lotId: string): number {
+    return this.blocksForLot(lotId).reduce(
+      (sum, block) =>
+        sum + this.slotsForBlock(block.id).filter((slot) => !slot.isReserved).length,
+      0,
+    );
   }
 
   cameraForBlock(blockId: string): CameraRecord | undefined {
@@ -440,6 +467,7 @@ export class MemoryStore {
     camera.health = "online";
 
     const after = this.snapshotForLot(block.lotId, now, staleAfterSeconds);
+    if (after) this.recordOccupancy(after, batch.observed_at);
     const changed =
       before && after && JSON.stringify(before) !== JSON.stringify(after) ? after : undefined;
     const lotBecameFull = after?.status === "red" && before?.status !== "red";
@@ -486,6 +514,109 @@ export class MemoryStore {
       if (officer?.role === "patrol") return officer;
     }
     return undefined;
+  }
+
+  gateOfficerOnDuty(at: Date): OfficerRecord | undefined {
+    const ms = at.getTime();
+    for (const shift of this.shifts) {
+      if (!(Date.parse(shift.startsAt) <= ms && ms < Date.parse(shift.endsAt))) continue;
+      const officer = this.officers.get(shift.officerId);
+      if (officer?.role === "gate") return officer;
+    }
+    return undefined;
+  }
+
+  event(eventId: string): EventRecord | undefined {
+    return this.events.get(eventId);
+  }
+
+  listEvents(): EventRecord[] {
+    return [...this.events.values()].sort(
+      (left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt),
+    );
+  }
+
+  addEvent(event: EventRecord): EventRecord {
+    this.events.set(event.id, event);
+    return event;
+  }
+
+  patchEvent(eventId: string, patch: EventPatch): EventRecord | "not_found" {
+    const event = this.events.get(eventId);
+    if (!event) return "not_found";
+    if (patch.name !== undefined) event.name = patch.name;
+    if (patch.starts_at !== undefined) event.startsAt = patch.starts_at;
+    if (patch.ends_at !== undefined) event.endsAt = patch.ends_at;
+    if (patch.affected_lot_ids !== undefined) event.affectedLotIds = patch.affected_lot_ids;
+    if (patch.alternatives !== undefined) {
+      event.alternatives = patch.alternatives.map((alternative) =>
+        "lot_id" in alternative
+          ? { lotId: alternative.lot_id }
+          : { label: alternative.label, note: alternative.note ?? null },
+      );
+    }
+    if (patch.announce_from !== undefined) event.announceFrom = patch.announce_from;
+    return event;
+  }
+
+  removeEvent(eventId: string): boolean {
+    return this.events.delete(eventId);
+  }
+
+  eventMode(now: Date, staleAfterSeconds: number): EventMode {
+    const events = this.listEvents().flatMap((event) => {
+      const phase = eventPhase(event, now, this.thresholds.event_mode_lead_minutes);
+      if (!phase) return [];
+      return [
+        eventModeEntry(event, phase, (lotId) =>
+          this.snapshotForLot(lotId, now, staleAfterSeconds),
+        ),
+      ];
+    });
+    return { generated_at: toWire(now), events };
+  }
+
+  recordOccupancy(snapshot: LotSnapshot, capturedAt: string): void {
+    if (snapshot.occupancy_pct === null || snapshot.occupied === null) return;
+    const key = `${snapshot.lot_id}:${capturedAt}`;
+    if (this.occupancySamples.has(key)) return;
+    this.occupancySamples.set(key, {
+      lotId: snapshot.lot_id,
+      capturedAt,
+      occupied: snapshot.occupied,
+      totalSlots: snapshot.total_slots,
+      occupancyPct: snapshot.occupancy_pct,
+      status: snapshot.status,
+      isPartial: snapshot.is_partial,
+    });
+  }
+
+  samplesForLot(lotId: string, fromMs: number, toMs: number): OccupancySample[] {
+    return [...this.occupancySamples.values()]
+      .filter((sample) => {
+        const captured = Date.parse(sample.capturedAt);
+        return sample.lotId === lotId && captured >= fromMs && captured < toMs;
+      })
+      .sort((left, right) => Date.parse(left.capturedAt) - Date.parse(right.capturedAt));
+  }
+
+  samplesInRange(fromMs: number, toMs: number): OccupancySample[] {
+    return [...this.occupancySamples.values()]
+      .filter((sample) => {
+        const captured = Date.parse(sample.capturedAt);
+        return captured >= fromMs && captured < toMs;
+      })
+      .sort((left, right) => Date.parse(left.capturedAt) - Date.parse(right.capturedAt));
+  }
+
+  earlyWarningAllowed(lotId: string, now: Date, cooldownMinutes: number): boolean {
+    const last = this.earlyWarningLastSent.get(lotId);
+    if (!last) return true;
+    return now.getTime() - Date.parse(last) >= cooldownMinutes * 60_000;
+  }
+
+  markEarlyWarning(lotId: string, sentAt: string): void {
+    this.earlyWarningLastSent.set(lotId, sentAt);
   }
 
   incident(incidentId: string): IncidentRecord | undefined {
@@ -585,6 +716,15 @@ export class MemoryStore {
   deleteLot(lotId: string): "ok" | "not_found" | "conflict" {
     if (!this.lots.has(lotId)) return "not_found";
     if ([...this.blocks.values()].some((block) => block.lotId === lotId)) return "conflict";
+    if (
+      [...this.events.values()].some(
+        (event) =>
+          event.affectedLotIds.includes(lotId) ||
+          event.alternatives.some((alternative) => alternative.lotId === lotId),
+      )
+    ) {
+      return "conflict";
+    }
     if (
       [...this.displays.values()].some((display) =>
         display.lots.some((entry) => entry.lotId === lotId),

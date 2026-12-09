@@ -1,6 +1,8 @@
 import type {
   Block,
   BlockRecord,
+  Event,
+  EventRecord,
   Incident,
   IncidentRecord,
   Lot,
@@ -9,6 +11,7 @@ import type {
   NotificationRecord,
   Officer,
   OfficerRecord,
+  PublicEvent,
   Slot,
   SlotRecord,
 } from "./types.ts";
@@ -77,5 +80,35 @@ export function toOfficer(record: OfficerRecord): Officer {
     name: record.name,
     phone_e164: record.phoneE164,
     role: record.role,
+  };
+}
+
+export function toEvent(record: EventRecord): Event {
+  return {
+    id: record.id,
+    name: record.name,
+    starts_at: record.startsAt,
+    ends_at: record.endsAt,
+    affected_lot_ids: record.affectedLotIds,
+    alternatives: record.alternatives.map((alternative) =>
+      alternative.lotId
+        ? { lot_id: alternative.lotId }
+        : { label: alternative.label ?? "", note: alternative.note ?? null },
+    ),
+    announce_from: record.announceFrom,
+    created_by: record.createdBy,
+  };
+}
+
+export function toPublicEvent(record: EventRecord): PublicEvent {
+  const event = toEvent(record);
+  return {
+    id: event.id,
+    name: event.name,
+    starts_at: event.starts_at,
+    ends_at: event.ends_at,
+    affected_lot_ids: event.affected_lot_ids,
+    alternatives: event.alternatives,
+    announce_from: event.announce_from,
   };
 }

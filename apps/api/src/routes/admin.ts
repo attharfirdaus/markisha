@@ -1,6 +1,6 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import type { Deps } from "../deps.ts";
-import type { AuthContext, LoginResponse } from "../domain/types.ts";
+import type { LoginResponse } from "../domain/types.ts";
 import { toBlock, toLot, toSlot } from "../domain/convert.ts";
 import { toWire } from "../domain/time.ts";
 import {
@@ -12,37 +12,13 @@ import {
   parseSlotReplaceRequest,
   parseThresholds,
 } from "../lib/contract.ts";
-import { authenticateAdmin, signJwt } from "../lib/jwt.ts";
+import { signJwt } from "../lib/jwt.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../lib/pagination.ts";
 import { sendProblem } from "../lib/problem.ts";
+import { requireUptK3l } from "../lib/roles.ts";
 
 const BASE = "/api/v1";
 const TOKEN_TTL_SECONDS = 8 * 60 * 60;
-
-function rejectAuth(reply: FastifyReply, request: FastifyRequest): void {
-  sendProblem(reply, request, 401, "Unauthorized", "A valid dashboard bearer token is required.");
-}
-
-function rejectRole(reply: FastifyReply, request: FastifyRequest): void {
-  sendProblem(reply, request, 403, "Forbidden", "This operation requires the `upt_k3l` role.");
-}
-
-function requireUptK3l(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  deps: Deps,
-): AuthContext | null {
-  const context = authenticateAdmin(request, deps.authSecret, deps.now());
-  if (!context) {
-    rejectAuth(reply, request);
-    return null;
-  }
-  if (!context.roles.includes("upt_k3l")) {
-    rejectRole(reply, request);
-    return null;
-  }
-  return context;
-}
 
 function readPage(
   query: { cursor?: string; limit?: string },
@@ -161,7 +137,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: Deps): void {
           request,
           409,
           "Conflict",
-          "The lot still has blocks or displays; deactivate it instead.",
+          "The lot still has blocks, events or displays; deactivate it instead.",
         );
       }
       return reply.code(204).send();

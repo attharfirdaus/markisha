@@ -1,13 +1,24 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Deps } from "../deps.ts";
-import type { IngestAck, NotificationRecord, TelegramOutbound } from "../domain/types.ts";
+import type {
+  IngestAck,
+  NotificationRecord,
+  OfficerRecord,
+  TelegramOutbound,
+} from "../domain/types.ts";
+import { eventPhase } from "../domain/events.ts";
 import { toWire } from "../domain/time.ts";
 import { signAction } from "../lib/action-token.ts";
 import { authenticateIngest } from "../lib/auth.ts";
 import { parseObservationBatch, parseViolationReport } from "../lib/contract.ts";
 import { parseMultipart } from "../lib/multipart.ts";
 import { sendProblem } from "../lib/problem.ts";
-import { lotFullMessage, violationMessage, type MessageContext } from "../notifications/messages.ts";
+import {
+  eventEarlyWarningMessage,
+  lotFullMessage,
+  violationMessage,
+  type MessageContext,
+} from "../notifications/messages.ts";
 
 const BASE = "/api/v1";
 
@@ -79,6 +90,74 @@ async function notifyLotFull(
   return incident.id;
 }
 
+/**
+ * F-10/RB-14/RB-15: warn the area and gate officers once per pocket per cooldown while an
+ * active event pocket stays at or above `event_warning_pct`.
+ */
+async function notifyEventEarlyWarnings(deps: Deps, cameraId: string, now: Date): Promise<void> {
+  const camera = deps.store.camera(cameraId);
+  const block = camera ? deps.store.block(camera.blockId) : undefined;
+  const lot = block ? deps.store.lot(block.lotId) : undefined;
+  if (!lot) return;
+
+  const snapshot = deps.store.snapshotForLot(
+    lot.id,
+    now,
+    deps.thresholds.stale_after_seconds,
+  );
+  if (!snapshot || snapshot.occupancy_pct === null) return;
+  if (snapshot.occupancy_pct < deps.thresholds.event_warning_pct) return;
+
+  for (const event of deps.store.listEvents()) {
+    if (!event.affectedLotIds.includes(lot.id)) continue;
+    if (eventPhase(event, now, deps.thresholds.event_mode_lead_minutes) !== "active") continue;
+    if (
+      !deps.store.earlyWarningAllowed(
+        lot.id,
+        now,
+        deps.thresholds.event_warning_cooldown_minutes,
+      )
+    ) {
+      continue;
+    }
+
+    const recipients: OfficerRecord[] = [];
+    const patrol = deps.store.officerOnDuty(lot.id, now);
+    if (patrol) recipients.push(patrol);
+    const gate = deps.store.gateOfficerOnDuty(now);
+    if (gate && !recipients.some((officer) => officer.id === gate.id)) recipients.push(gate);
+    if (recipients.length === 0) continue;
+
+    const incident = deps.store.createIncident({
+      type: "event_early_warning",
+      lotId: lot.id,
+      blockId: null,
+      startedAt: toWire(now),
+      confirmedAt: toWire(now),
+      eventId: event.id,
+    });
+
+    for (const officer of recipients) {
+      const notification = deps.store.createNotification(incident.id, officer.id, toWire(now));
+      await deliver(
+        deps,
+        notification,
+        eventEarlyWarningMessage({
+          notification,
+          officer,
+          incident,
+          lot,
+          event,
+          occupancyPct: snapshot.occupancy_pct,
+          thresholdPct: deps.thresholds.event_warning_pct,
+          ctx: messageContext(deps),
+        }),
+      );
+    }
+    deps.store.markEarlyWarning(lot.id, toWire(now));
+  }
+}
+
 export function registerIngestRoutes(app: FastifyInstance, deps: Deps): void {
   app.get<{ Params: { camera_id: string } }>(
     `${BASE}/ingest/cameras/:camera_id/config`,
@@ -145,6 +224,9 @@ export function registerIngestRoutes(app: FastifyInstance, deps: Deps): void {
           );
         case "ok": {
           let incidentId: string | null = null;
+          if (!outcome.duplicate) {
+            await notifyEventEarlyWarnings(deps, cameraId, now);
+          }
           if (outcome.lotBecameFull) {
             incidentId = await notifyLotFull(deps, cameraId, parsed.value.observed_at);
           }
