@@ -4,19 +4,19 @@ This log is the durable record of completed and in-review work. Jira boards are 
 views and hide `Done` items by default, so the board alone is not an archive. Every task with a
 reviewed pull request gets a row here, and every such ticket gets the `artifact` label in Jira.
 
-## Current work
+## Delivered work
 
 | Ticket | Scope | Pull request | Commit | State | Evidence |
 |---|---|---|---|---|---|
 | SCRUM-20 | BE-04 event mode, event CRUD, 90 percent early warning and cooldown | [#4](https://github.com/attharfirdaus/markisha/pull/4) | `65191ca` | Merged | 36 API tests, contract lint/validate/check, detector tests |
 | SCRUM-21 | BE-05 occupancy history, baseline prediction, analytics and reports | [#4](https://github.com/attharfirdaus/markisha/pull/4) | `65191ca` | Merged | Same suite as SCRUM-20 |
-| SCRUM-22 | FE-PUB-04 public event calendar and alternative ordering | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | In review | Web tests and production build, manual public event flow |
-| SCRUM-23 | FE-PUB-02b public prediction integration | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | In review | Web tests and production build, manual prediction flow |
-| SCRUM-24 | FE-ADM-03 analytics dashboard and violation recap | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | In review | Web build, API incident and analytics endpoints, manual incidents page |
-| SCRUM-25 | FE-ADM-04 event management and event report | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | In review | Web build, event rename through the dashboard saved to the API, public page reflected it |
+| SCRUM-22 | FE-PUB-04 public event calendar and alternative ordering | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web tests and production build, manual public event flow |
+| SCRUM-23 | FE-PUB-02b public prediction integration | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web tests and production build, manual prediction flow |
+| SCRUM-24 | FE-ADM-03 analytics dashboard and violation recap | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web build, API incident and analytics endpoints, manual incidents page |
+| SCRUM-25 | FE-ADM-04 event management and event report | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web build, event rename through the dashboard saved to the API, public page reflected it |
 
-`87fa93a` is the integration commit on `feat/integration-event-mode-prediction`. It includes the
-merge of `atthar-branch` and the API wiring. The PR head will move if review changes are added.
+PR #5 merged to `main` as `d2868d5` on 2026-12-09. The feature commit is `87fa93a`, which includes
+the merge of `atthar-branch` and the API wiring. The documentation commit is `de07e1c`.
 
 ## Earlier deliveries
 
