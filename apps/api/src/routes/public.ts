@@ -111,7 +111,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: Deps): void {
         samples,
         targetMs,
         reviewPeriodDays: deps.thresholds.review_period_days,
-        totalSlots: snapshot.total_slots,
+        totalSlots: deps.store.configuredSlotCount(lot.id) || snapshot.total_slots,
         currentFree: snapshot.free ?? 0,
       });
 

@@ -348,6 +348,14 @@ export class MemoryStore {
     return [...this.slots.values()].filter((slot) => slot.blockId === blockId);
   }
 
+  configuredSlotCount(lotId: string): number {
+    return this.blocksForLot(lotId).reduce(
+      (sum, block) =>
+        sum + this.slotsForBlock(block.id).filter((slot) => !slot.isReserved).length,
+      0,
+    );
+  }
+
   cameraForBlock(blockId: string): CameraRecord | undefined {
     const block = this.blocks.get(blockId);
     return block?.cameraId ? this.cameras.get(block.cameraId) : undefined;
@@ -708,6 +716,15 @@ export class MemoryStore {
   deleteLot(lotId: string): "ok" | "not_found" | "conflict" {
     if (!this.lots.has(lotId)) return "not_found";
     if ([...this.blocks.values()].some((block) => block.lotId === lotId)) return "conflict";
+    if (
+      [...this.events.values()].some(
+        (event) =>
+          event.affectedLotIds.includes(lotId) ||
+          event.alternatives.some((alternative) => alternative.lotId === lotId),
+      )
+    ) {
+      return "conflict";
+    }
     if (
       [...this.displays.values()].some((display) =>
         display.lots.some((entry) => entry.lotId === lotId),

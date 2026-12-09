@@ -32,28 +32,48 @@ function responseStats(
     return started >= fromMs && started < toMs;
   });
   const byId = new Map(incidents.map((incident) => [incident.id, incident]));
-  const notifications = [...deps.store.notifications.values()].filter((notification) =>
-    byId.has(notification.incidentId),
-  );
+  const byIncident = new Map<string, NotificationRecord[]>();
+  for (const notification of deps.store.notifications.values()) {
+    if (!byId.has(notification.incidentId)) continue;
+    const list = byIncident.get(notification.incidentId) ?? [];
+    list.push(notification);
+    byIncident.set(notification.incidentId, list);
+  }
 
   const k1: number[] = [];
   const k5: number[] = [];
   const k10: number[] = [];
 
-  for (const notification of notifications) {
-    const incident = byId.get(notification.incidentId);
+  for (const [incidentId, notifications] of byIncident) {
+    const incident = byId.get(incidentId);
     if (!incident) continue;
-    if (notification.acknowledgedAt) {
-      k1.push((Date.parse(notification.acknowledgedAt) - Date.parse(incident.startedAt)) / 1000);
+
+    const acknowledged = notifications.flatMap((notification) =>
+      notification.acknowledgedAt
+        ? [{ notification, at: Date.parse(notification.acknowledgedAt) }]
+        : [],
+    );
+    if (acknowledged.length > 0) {
+      const firstAck = Math.min(...acknowledged.map((entry) => entry.at));
+      k1.push((firstAck - Date.parse(incident.startedAt)) / 1000);
+    }
+
+    const resolved = notifications.flatMap((notification) =>
+      notification.acknowledgedAt && notification.resolvedAt
+        ? [
+            (Date.parse(notification.resolvedAt) -
+              Date.parse(notification.acknowledgedAt)) /
+              1000,
+          ]
+        : [],
+    );
+    if (resolved.length > 0) k5.push(Math.min(...resolved));
+
+    for (const { notification, at } of acknowledged) {
       const officer = deps.store.officers.get(notification.officerId);
       if (incident.type === "event_early_warning" && officer?.role === "gate") {
-        k10.push((Date.parse(notification.acknowledgedAt) - Date.parse(notification.sentAt)) / 1000);
+        k10.push((at - Date.parse(notification.sentAt)) / 1000);
       }
-    }
-    if (notification.acknowledgedAt && notification.resolvedAt) {
-      k5.push(
-        (Date.parse(notification.resolvedAt) - Date.parse(notification.acknowledgedAt)) / 1000,
-      );
     }
   }
 
@@ -116,7 +136,12 @@ function buildSeries(
         bucket_start: toWire(new Date(start)),
         avg_occupancy_pct: bucket ? round1(bucket.sum / bucket.count) : null,
         max_occupancy_pct: bucket ? round1(bucket.max) : null,
-        violation_count: violationsInBucket(deps, lotId, start, start + step),
+        violation_count: violationsInBucket(
+          deps,
+          lotId,
+          Math.max(start, fromMs),
+          Math.min(start + step, toMs),
+        ),
       });
     }
     return { lot_id: lotId, points };

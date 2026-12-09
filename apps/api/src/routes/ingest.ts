@@ -132,7 +132,7 @@ async function notifyEventEarlyWarnings(deps: Deps, cameraId: string, now: Date)
       type: "event_early_warning",
       lotId: lot.id,
       blockId: null,
-      startedAt: snapshot.updated_at ?? toWire(now),
+      startedAt: toWire(now),
       confirmedAt: toWire(now),
       eventId: event.id,
     });

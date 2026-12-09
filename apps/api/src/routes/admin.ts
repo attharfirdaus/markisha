@@ -137,7 +137,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: Deps): void {
           request,
           409,
           "Conflict",
-          "The lot still has blocks or displays; deactivate it instead.",
+          "The lot still has blocks, events or displays; deactivate it instead.",
         );
       }
       return reply.code(204).send();

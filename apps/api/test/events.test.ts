@@ -264,3 +264,39 @@ test("an active event pocket at 90% warns area and gate once per cooldown", asyn
   assert.equal(telegram.sent.length, 4);
   await app.close();
 });
+
+test("a lot referenced by an event cannot be deleted", async () => {
+  const { app } = recordingApp();
+  const token = await login(app);
+
+  const createdLot = await app.inject({
+    method: "POST",
+    url: "/api/v1/admin/lots",
+    headers: bearer(token),
+    payload: {
+      id: "labtek-9",
+      name: "Labtek IX",
+      kind: "faculty_lot",
+      location: { lat: -6.89, lng: 107.61 },
+      capacity_official: 10,
+      is_active: true,
+    },
+  });
+  assert.equal(createdLot.statusCode, 201);
+
+  const createdEvent = await app.inject({
+    method: "POST",
+    url: "/api/v1/admin/events",
+    headers: bearer(token),
+    payload: eventPayload({ affected_lot_ids: ["labtek-9"], alternatives: [] }),
+  });
+  assert.equal(createdEvent.statusCode, 201);
+
+  const removed = await app.inject({
+    method: "DELETE",
+    url: "/api/v1/admin/lots/labtek-9",
+    headers: bearer(token),
+  });
+  assert.equal(removed.statusCode, 409);
+  await app.close();
+});
