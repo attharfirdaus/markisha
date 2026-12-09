@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { imbalance, occupancySeries, parseRange, responseTimes } from "../../../../lib/admin/analytics";
 import { requireUser } from "../../../../lib/admin/auth";
-import { DEFAULT_THRESHOLDS, getThresholds } from "../../../../lib/admin/store";
-import { listEvents } from "../../../../lib/events";
+import { DEFAULT_THRESHOLDS, getThresholds, listLots } from "../../../../lib/admin/store";
 import { dayMonth, duration, wibHour } from "../../../../lib/format";
-import { getLotSnapshots } from "../../../../lib/public-data";
 import s from "../../admin.module.css";
 import { Forbidden } from "../../ui";
 import { CountBars, HourHeatmap, LineChart } from "./charts";
@@ -27,11 +25,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const q = await searchParams;
   const t = full ? await getThresholds() : DEFAULT_THRESHOLDS;
   const { dari, sampai, range, error } = parseRange(q.dari, q.sampai, t.review_period_days);
-  const all = (await getLotSnapshots()).map((l, i) => ({ id: l.lot_id, kind: l.kind, name: l.name, slot: i + 1 }));
+  const all = (await listLots()).map((l, i) => ({ id: l.id, kind: l.kind, name: l.name, slot: i + 1 }));
   const lots = q.lot ? all.filter((l) => l.id === q.lot) : all;
   const name = (id: string) => all.find((l) => l.id === id)?.name ?? id;
 
-  const rt = responseTimes(lots, range, { events: listEvents(), violationMinutes: t.violation_minutes });
+  const rt = await responseTimes(lots, range);
   const query = new URLSearchParams({ dari, sampai, ...(q.lot ? { lot: q.lot } : {}) }).toString();
 
   const filters = (
@@ -132,8 +130,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </>
     );
 
-  const daily = occupancySeries(lots, range, "day");
-  const hourly = occupancySeries(lots, range, "hour");
+  const [daily, hourly, k2Report] = await Promise.all([
+    occupancySeries(lots, range, "day"),
+    occupancySeries(lots, range, "hour"),
+    q.lot ? Promise.resolve(null) : imbalance(range),
+  ]);
   const days = daily.series[0]?.points.map((p) => p.bucket_start) ?? [];
 
   // Average by WIB hour of day, per lot: the "jam puncak" view of F-07.
@@ -149,7 +150,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   );
   const violations = hourly.series.map((sr) => ({ key: sr.lot_id, name: name(sr.lot_id), value: sr.points.reduce((n, p) => n + p.violation_count, 0) }));
   const totalViolations = violations.reduce((n, v) => n + v.value, 0);
-  const k2 = q.lot ? null : imbalance(lots, range).mean_stddev_occupancy_pct;
+  const k2 = k2Report?.mean_stddev_occupancy_pct ?? null;
   const avgWork = mean(workHours);
 
   return (

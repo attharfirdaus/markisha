@@ -275,7 +275,7 @@ function LotCard({
               Sebagian data tidak tersedia. Angka hanya dari blok yang kameranya aktif.
             </p>
           )}
-          {prediction && <PredictionLine prediction={prediction} free={lot.free ?? 0} />}
+          {!lot.is_partial && prediction && <PredictionLine prediction={prediction} free={lot.free ?? 0} />}
         </>
       )}
 

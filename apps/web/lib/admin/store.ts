@@ -88,3 +88,5 @@ export const replaceSlots = (blockId: string, slots: SlotInput[]) =>
 
 export const getThresholds = () => read<Thresholds>("/admin/config/thresholds");
 export const putThresholds = (t: Thresholds) => call<Thresholds>("PUT", "/admin/config/thresholds", t);
+
+export { call as adminCall, read as adminRead };

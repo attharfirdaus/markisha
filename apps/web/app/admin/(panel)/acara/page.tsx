@@ -24,7 +24,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const name = new Map(lots.map((l) => [l.id, l.name]));
   const lotName = (id: string) => name.get(id) ?? id;
   const now = Date.now();
-  const rows = listEvents().map((e) => ({ e, phase: phaseOf(e, now, t.event_mode_lead_minutes) }));
+  const rows = (await listEvents()).map((e) => ({ e, phase: phaseOf(e, now, t.event_mode_lead_minutes) }));
   // Running and upcoming first (soonest on top), finished after (latest on top).
   const live = rows.filter((r) => r.phase !== "past");
   const past = rows.filter((r) => r.phase === "past").reverse();

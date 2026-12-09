@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listIncidents, parseRange, type Incident } from "../../../../lib/admin/analytics";
 import { requireUser } from "../../../../lib/admin/auth";
-import { DEFAULT_THRESHOLDS, getThresholds } from "../../../../lib/admin/store";
+import { DEFAULT_THRESHOLDS, getThresholds, listLots } from "../../../../lib/admin/store";
 import { clock, dayMonth, duration } from "../../../../lib/format";
-import { getLotSnapshots } from "../../../../lib/public-data";
 import s from "../../admin.module.css";
 import { Forbidden } from "../../ui";
 
@@ -34,18 +33,16 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
   const q = await searchParams;
   const t = full ? await getThresholds() : DEFAULT_THRESHOLDS;
   const { dari, sampai, range, error } = parseRange(q.dari, q.sampai, t.review_period_days);
-  const lots = await getLotSnapshots();
-  const name = (id: string) => lots.find((l) => l.lot_id === id)?.name ?? id;
+  const lots = await listLots();
+  const name = (id: string) => lots.find((l) => l.id === id)?.name ?? id;
   const type = q.jenis && q.jenis in TYPE ? (q.jenis as Incident["type"]) : undefined;
   const status = q.status && q.status in STATUS ? (q.status as Incident["status"]) : undefined;
-  const lot_id = lots.some((l) => l.lot_id === q.lot) ? q.lot : undefined;
+  const lot_id = lots.some((l) => l.id === q.lot) ? q.lot : undefined;
 
-  const res = listIncidents(
-    lots.map((l) => ({ id: l.lot_id, kind: l.kind })),
+  const res = await listIncidents(
     range,
     { type, status, lot_id },
     { cursor: q.cursor, limit: LIMIT },
-    { violationMinutes: t.violation_minutes },
   );
   const base = { dari, sampai, ...(lot_id ? { lot: lot_id } : {}), ...(type ? { jenis: type } : {}), ...(status ? { status } : {}) };
   const shown = (Number(q.cursor) || 0) + res.data.length;
@@ -82,7 +79,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           <select id="lot" name="lot" className={s.input} defaultValue={lot_id ?? ""}>
             <option value="">Semua lot</option>
             {lots.map((l) => (
-              <option key={l.lot_id} value={l.lot_id}>
+              <option key={l.id} value={l.id}>
                 {l.name}
               </option>
             ))}
@@ -126,7 +123,9 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
       )}
 
       <p className={`${s.hint} num`} role="status">
-        {res.total === 0 ? "Tidak ada kejadian pada filter ini." : `Menampilkan ${shown} dari ${res.total} kejadian.`}
+        {res.data.length === 0
+          ? "Tidak ada kejadian pada filter ini."
+          : `Menampilkan ${shown} kejadian terbaru.`}
       </p>
 
       {res.data.length > 0 && (

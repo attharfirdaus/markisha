@@ -1,12 +1,9 @@
 // Public read model for the driver web (FE-PUB-02/04) and campus screens (FE-PUB-01).
-// Lots and displays come from the API. Events, event mode and predictions are not served by apps/api yet
-// (contract: /public/events, /public/event-mode, /public/lots/{id}/prediction), so they come from the shared
-// event registry (lib/events.ts) and the dummy history (lib/history.ts), applied to the live lot counts.
+// Lots, displays, events, event mode and predictions come from the API. The failure scenarios remain
+// local so FE-PUB-03 QA (U4, G1, G3) still works without changing the server.
 import type { components } from "@markisha/contracts";
 import { cache } from "react";
 import { ApiError, apiGet } from "./api";
-import { listEvents, phaseOf } from "./events";
-import { historicalPct } from "./history";
 
 type S = components["schemas"];
 export type LotSnapshot = S["LotSnapshot"];
@@ -173,69 +170,63 @@ export async function getLotSnapshots(scenario: Scenario = "normal"): Promise<Lo
   return (await lotsFor(scenario)).lots;
 }
 
-const toPublic = ({ created_by: _, ...e }: ReturnType<typeof listEvents>[number]): PublicEvent => e;
-
-// ponytail: public API has no thresholds; PRD §6 default event_mode_lead_minutes.
-const LEAD_MINUTES = 120;
-
-/** Calendar: events overlapping [from, to), like GET /public/events. */
-export async function getPublicEvents(from = Date.now(), to = from + 90 * DAY): Promise<PublicEvent[]> {
-  return listEvents(from, to).map(toPublic);
-}
-
-// Mirrors the server rule in EventMode: announced from `announce_from`, active from `event_mode_lead_minutes`
-// before start until end; internal alternatives sorted by free slots, then external text (F-09, RB-13).
-export async function getEventMode(scenario: Scenario = "normal"): Promise<EventMode> {
-  const { lots: list, now } = await lotsFor(scenario);
-  const lots = new Map(list.map((l) => [l.lot_id, l]));
-  const events = listEvents(now)
-    .filter((e) => Date.parse(e.announce_from) <= now)
-    .map((e) => {
-      const internal = e.alternatives
-        .filter((a): a is { lot_id: string } => "lot_id" in a)
-        .map(({ lot_id }) => {
-          const lot = lots.get(lot_id);
-          return { lot_id, name: lot?.name ?? lot_id, free: lot?.free ?? null, status: lot?.status ?? "unavailable" };
-        })
-        .sort((a, b) => (b.free ?? -1) - (a.free ?? -1));
-      const external = e.alternatives.filter((a) => "label" in a);
-      const phase = phaseOf(e, now, LEAD_MINUTES) === "active" ? ("active" as const) : ("announced" as const);
-      return { event: toPublic(e), phase, alternatives: [...internal, ...external] };
+async function fetchEvents(from: number, to: number): Promise<PublicEvent[]> {
+  const out: PublicEvent[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await apiGet("/public/events", {
+      query: { from: iso(from), to: iso(to), limit: 200, cursor },
     });
-  return { generated_at: iso(now), events };
+    out.push(...res.data);
+    cursor = res.page.next_cursor ?? undefined;
+  } while (cursor);
+  return out;
 }
 
-// Event pockets on event day fill well above their normal curve (PRD F-12: event days use the average of
-// earlier event days). ponytail: flat 8 points of occupancy per 5 minutes until there is event history.
-const EVENT_FILL_PER_5MIN = 8;
+/** Calendar: events overlapping [from, to), like GET /public/events. Scenario mode stays local. */
+export async function getPublicEvents(
+  scenario: Scenario = "normal",
+  from = Date.now(),
+  to = from + 90 * DAY,
+): Promise<PublicEvent[]> {
+  if (scenario !== "normal") return [];
+  const { value } = await live(`events:${from}:${to}`, () => fetchEvents(from, to));
+  return value;
+}
 
-/**
- * Baseline prediction (F-12, `method: baseline`): current count moved by how much the historical average
- * for this hour and weekday changes between now and arrival. Same shape as /public/lots/{id}/prediction.
- */
-export function predict(lot: LotSnapshot, eta: number, now: number, eventDay: boolean): Prediction | null {
-  if (lot.free === null || lot.occupied === null) return null;
-  const deltaPct = eventDay
-    ? EVENT_FILL_PER_5MIN * (eta / 5)
-    : historicalPct(lot.lot_id, lot.kind, now + eta * 60_000) - historicalPct(lot.lot_id, lot.kind, now);
-  const occupied = Math.round(lot.occupied + (lot.total_slots * deltaPct) / 100);
-  const predicted_free = Math.max(0, Math.min(lot.total_slots, lot.total_slots - occupied));
-  return { lot_id: lot.lot_id, eta_minutes: eta, predicted_free, method: "baseline", generated_at: iso(now) };
+export async function getEventMode(scenario: Scenario = "normal"): Promise<EventMode> {
+  if (scenario !== "normal") {
+    // Scenario mode is for lot freshness QA; keep the page deterministic without a live event feed.
+    return { generated_at: iso(clockFor(scenario)), events: [] };
+  }
+  const { value } = await live("event-mode", () => apiGet("/public/event-mode"));
+  return value;
+}
+
+async function predictionFor(lotId: string, eta: number): Promise<Prediction | null> {
+  try {
+    return await apiGet("/public/lots/{lot_id}/prediction", {
+      path: { lot_id: lotId },
+      query: { eta_minutes: eta },
+    });
+  } catch {
+    return null;
+  }
 }
 
 export async function getPredictions(scenario: Scenario = "normal"): Promise<Record<string, Prediction[]>> {
-  const { lots, now } = await lotsFor(scenario);
-  const eventLots = new Set(
-    listEvents(now)
-      .filter((e) => phaseOf(e, now, LEAD_MINUTES) === "active")
-      .flatMap((e) => e.affected_lot_ids),
+  if (scenario !== "normal") return {};
+  const { lots } = await lotsFor("normal");
+  const eligible = lots.filter((lot) => !lot.is_stale && !lot.is_partial);
+  const entries = await Promise.all(
+    eligible.map(async (lot) => {
+      const list = (
+        await Promise.all(ETA_OPTIONS.map((eta) => predictionFor(lot.lot_id, eta)))
+      ).filter((prediction): prediction is Prediction => prediction !== null);
+      return [lot.lot_id, list] as const;
+    }),
   );
-  const out: Record<string, Prediction[]> = {};
-  for (const lot of lots) {
-    const list = ETA_OPTIONS.map((eta) => predict(lot, eta, now, eventLots.has(lot.lot_id))).filter((p) => p !== null);
-    if (list.length) out[lot.lot_id] = list;
-  }
-  return out;
+  return Object.fromEntries(entries.filter(([, list]) => list.length > 0));
 }
 
 // Dummy screen for the failure scenarios only.

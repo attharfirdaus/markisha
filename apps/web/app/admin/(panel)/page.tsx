@@ -15,7 +15,8 @@ export default async function AdminHome() {
   const t = configure ? await getThresholds() : null;
   const monitor = configure || user.roles.includes("head_security");
   const now = Date.now();
-  const upcoming = t ? listEvents(now).filter((e) => phaseOf(e, now, t.event_mode_lead_minutes) !== "past") : [];
+  const events = t ? await listEvents() : [];
+  const upcoming = t ? events.filter((e) => phaseOf(e, now, t.event_mode_lead_minutes) !== "past") : [];
   const running = t ? upcoming.filter((e) => phaseOf(e, now, t.event_mode_lead_minutes) === "active") : [];
   return (
     <>

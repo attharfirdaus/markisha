@@ -168,8 +168,22 @@ export async function saveEvent(prev: FormState, fd: FormData): Promise<FormStat
 
   const t = await store.getThresholds();
   const r = id
-    ? events.patchEvent(id, body as events.EventPatch, { announceDays: t.event_announce_days_before })
-    : events.createEvent(body as events.EventCreate, { createdBy: user.username, announceDays: t.event_announce_days_before });
+    ? await (async () => {
+        const current = await events.getEvent(id);
+        if (!current) return { ok: false as const, status: 404, detail: "Acara tidak ditemukan." };
+        const bad = events.validateEventPatch(current, body as events.EventPatch, {
+          announceDays: t.event_announce_days_before,
+        });
+        if (bad) return bad;
+        return events.patchEvent(id, body as events.EventPatch);
+      })()
+    : await (async () => {
+        const bad = events.validateEventCreate(body as events.EventCreate, {
+          announceDays: t.event_announce_days_before,
+        });
+        if (bad) return bad;
+        return events.createEvent(body as events.EventCreate);
+      })();
   if (!r.ok) {
     if ("field" in r) {
       const { field } = r as events.RuleError;
@@ -186,8 +200,9 @@ export async function removeEvent(prev: FormState, fd: FormData): Promise<FormSt
   const n = prev.n + 1;
   if (!(await canConfigure())) return { n, error: DENIED };
   const id = String(fd.get("id"));
-  const name = events.getEvent(id)?.name ?? id;
-  const r = events.deleteEvent(id);
+  const event = await events.getEvent(id);
+  const name = event?.name ?? id;
+  const r = await events.deleteEvent(id);
   if (!r.ok) return { n, error: r.detail };
   revalidatePath("/", "layout");
   redirect(`/admin/acara?dihapus=${encodeURIComponent(name)}`);

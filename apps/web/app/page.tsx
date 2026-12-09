@@ -9,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const [lots, eventMode, events, predictions] = await Promise.all([
     getLotSnapshots(scenario),
     getEventMode(scenario),
-    getPublicEvents(),
+    getPublicEvents(scenario),
     getPredictions(scenario),
   ]);
   return (

@@ -248,16 +248,50 @@ test("event and periodic reports use occupancy history, warnings and response ti
   assert.equal(point.max_occupancy_pct, 100);
   assert.equal(point.violation_count, 1);
 
+  const dayRes = await app.inject({
+    method: "GET",
+    url: "/api/v1/admin/analytics/occupancy?lot_id=aula-timur&from=2026-12-11T23:00:00Z&to=2026-12-12T08:00:00Z&granularity=day",
+    headers: bearer(token),
+  });
+  assert.equal(dayRes.statusCode, 200);
+  const day = dayRes.json() as {
+    series: Array<{ points: Array<{ bucket_start: string }> }>;
+  };
+  // Daily buckets follow WIB midnight, not UTC midnight.
+  assert.equal(day.series[0]?.points[0]?.bucket_start, "2026-12-11T17:00:00Z");
+
   const responseRes = await app.inject({
     method: "GET",
     url: "/api/v1/admin/analytics/response-times?from=2026-12-11T23:00:00Z&to=2026-12-12T08:00:00Z",
     headers: bearer(token),
   });
   assert.equal(responseRes.statusCode, 200);
-  assert.equal(
-    (responseRes.json() as { k10_median_gate_ack_seconds: number | null })
-      .k10_median_gate_ack_seconds,
-    60,
-  );
+  const responseReport = responseRes.json() as {
+    overall: {
+      incident_count: number;
+      k1_median_ack_seconds: number | null;
+      k5_median_resolve_seconds: number | null;
+      k10_median_gate_ack_seconds: number | null;
+    };
+    by_lot: Array<{ lot_id: string; stats: { incident_count: number } }>;
+  };
+  assert.equal(responseReport.overall.incident_count, 3);
+  assert.equal(responseReport.overall.k10_median_gate_ack_seconds, 60);
+  assert.equal(responseReport.by_lot.find((entry) => entry.lot_id === "aula-timur")?.stats.incident_count, 3);
+
+  const imbalanceRes = await app.inject({
+    method: "GET",
+    url: "/api/v1/admin/analytics/imbalance?from=2026-12-11T23:00:00Z&to=2026-12-12T08:00:00Z",
+    headers: bearer(token),
+  });
+  assert.equal(imbalanceRes.statusCode, 200);
+  const imbalance = imbalanceRes.json() as {
+    interval_minutes: number;
+    points: Array<{ bucket_start: string; stddev_occupancy_pct: number | null; lot_count: number }>;
+    mean_stddev_occupancy_pct: number | null;
+  };
+  assert.equal(imbalance.interval_minutes, 60);
+  assert.ok(imbalance.points.length > 0);
+  assert.ok(imbalance.mean_stddev_occupancy_pct !== null);
   await app.close();
 });

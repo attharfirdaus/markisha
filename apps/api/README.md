@@ -31,8 +31,10 @@ Fastify + TypeScript, running directly on Node 26 (type stripping). It implement
 | GET/PUT | `/api/v1/admin/config/thresholds` | business-rule configuration |
 | GET/POST | `/api/v1/admin/events` | event list/register (RB-12: at least H-3) |
 | GET/PATCH/DELETE | `/api/v1/admin/events/{event_id}` | event detail/update/delete |
+| GET | `/api/v1/admin/incidents` | incident list with filters and cursor pagination |
 | GET | `/api/v1/admin/analytics/occupancy` | hourly/daily occupancy per lot |
-| GET | `/api/v1/admin/analytics/response-times` | K1/K5/K10 medians |
+| GET | `/api/v1/admin/analytics/imbalance` | K2 occupancy spread across faculty lots |
+| GET | `/api/v1/admin/analytics/response-times` | K1/K5/K10 medians overall and per lot |
 | GET | `/api/v1/admin/reports/events/{event_id}` | post-event report (F-11) |
 | GET | `/api/v1/admin/reports/periodic` | periodic leadership report (F-11) |
 

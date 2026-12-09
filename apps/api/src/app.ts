@@ -13,6 +13,7 @@ import {
 } from "./notifications/telegram.ts";
 import { registerAdminRoutes } from "./routes/admin.ts";
 import { registerEventRoutes } from "./routes/events.ts";
+import { registerIncidentRoutes } from "./routes/incidents.ts";
 import { registerIngestRoutes } from "./routes/ingest.ts";
 import { registerOfficerRoutes } from "./routes/officer.ts";
 import { registerPublicRoutes } from "./routes/public.ts";
@@ -116,6 +117,7 @@ export function buildApp(options: BuildOptions = {}) {
   registerIngestRoutes(app, deps);
   registerOfficerRoutes(app, deps);
   registerAdminRoutes(app, deps);
+  registerIncidentRoutes(app, deps);
   registerReportRoutes(app, deps);
 
   app.setNotFoundHandler((request, reply) => {

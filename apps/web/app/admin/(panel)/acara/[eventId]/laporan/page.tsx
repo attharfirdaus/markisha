@@ -21,12 +21,13 @@ const beforeStart = (at: string, start: string) => {
 export default async function EventReportPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { user, allowed } = await requireUser("upt_k3l");
   if (!allowed) return <Forbidden roles={user.roles} />;
-  const event = getEvent((await params).eventId);
+  const { eventId } = await params;
+  const event = await getEvent(eventId);
   if (!event) notFound();
   const [lots, t] = await Promise.all([listLots(), getThresholds()]);
   const name = new Map(lots.map((l) => [l.id, l.name]));
   const lotName = (id: string) => name.get(id) ?? id;
-  const r = eventReport(event);
+  const r = await eventReport(event);
 
   const head = (
     <div className={s.pageHead}>

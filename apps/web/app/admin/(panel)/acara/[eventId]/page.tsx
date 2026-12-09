@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Ubah acara" };
 export default async function EditEventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { user, allowed } = await requireUser("upt_k3l");
   if (!allowed) return <Forbidden roles={user.roles} />;
-  const event = getEvent((await params).eventId);
+  const { eventId } = await params;
+  const event = await getEvent(eventId);
   if (!event) notFound();
   const [lots, t] = await Promise.all([listLots(), getThresholds()]);
   return (

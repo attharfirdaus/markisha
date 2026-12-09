@@ -2,6 +2,7 @@ import type { OccupancySample } from "./types.ts";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
+const WIB_OFFSET_MS = 7 * HOUR_MS;
 
 export function median(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -28,9 +29,9 @@ export function stddev(values: number[]): number | null {
 }
 
 export function bucketStart(ms: number, granularity: "hour" | "day"): number {
-  return granularity === "hour"
-    ? Math.floor(ms / HOUR_MS) * HOUR_MS
-    : Math.floor(ms / DAY_MS) * DAY_MS;
+  if (granularity === "hour") return Math.floor(ms / HOUR_MS) * HOUR_MS;
+  // Daily buckets follow the Jakarta calendar, not UTC, matching the dashboard and peak-hour reports.
+  return Math.floor((ms + WIB_OFFSET_MS) / DAY_MS) * DAY_MS - WIB_OFFSET_MS;
 }
 
 export function jakartaHour(ms: number): number {
