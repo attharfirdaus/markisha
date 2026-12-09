@@ -31,3 +31,20 @@ export function daysUntil(iso: string, now: number): number {
   const day = (ms: number) => Date.parse(dayKeyFmt.format(new Date(ms)));
   return Math.round((day(Date.parse(iso)) - day(now)) / 86_400_000);
 }
+
+/** UTC wire timestamp → `datetime-local` value in WIB ("2026-12-12T08:00"). */
+export const wibInput = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 16);
+
+/** Seconds → "4 mnt 5 dtk" / "45 dtk"; null → "–" (no data). */
+export function duration(seconds: number | null): string {
+  if (seconds === null) return "–";
+  const s = Math.round(seconds);
+  const m = Math.floor(s / 60);
+  return m === 0 ? `${s} dtk` : s % 60 === 0 ? `${m} mnt` : `${m} mnt ${s % 60} dtk`;
+}
+
+const dayMonthFmt = new Intl.DateTimeFormat("id-ID", { timeZone: TZ, day: "numeric", month: "short" });
+/** "12 Des" */
+export const dayMonth = (ms: number | string) => dayMonthFmt.format(new Date(ms));
+/** WIB hour of day, 0–23. */
+export const wibHour = (ms: number | string) => new Date(new Date(ms).getTime() + 7 * 3_600_000).getUTCHours();

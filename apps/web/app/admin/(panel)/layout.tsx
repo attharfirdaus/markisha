@@ -19,7 +19,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </span>
           Dashboard
         </Link>
-        <NavLinks configure={user.roles.includes("upt_k3l")} />
+        <NavLinks roles={user.roles} />
         <div className={s.who}>
           <span>
             <strong>{user.username}</strong> · {user.roles.map((r) => ROLE_LABEL[r]).join(", ")}

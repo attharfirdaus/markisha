@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { canConfigure, login as apiLogin, logout as endSession } from "../../lib/admin/auth";
+import { canConfigure, currentUser, login as apiLogin, logout as endSession } from "../../lib/admin/auth";
+import * as events from "../../lib/events";
 import { check, type FieldErrors } from "../../lib/admin/contract";
 import * as store from "../../lib/admin/store";
 
@@ -127,4 +128,67 @@ export async function saveSlots(blockId: string, slots: store.SlotInput[]): Prom
   const r = await store.replaceSlots(blockId, body.slots);
   if (!r.ok) return { ok: false, error: r.status === 404 ? "Blok tidak ditemukan." : apiMessage(r) };
   return { ok: true, slots: r.data.data };
+}
+
+// ---------------------------------------------------------------- events (Mode Acara, F-09)
+
+/** `datetime-local` value typed in WIB → UTC wire timestamp; "" → undefined, junk → kept so the schema flags it. */
+function wib(v: FormDataEntryValue | null): string | undefined {
+  const t = String(v ?? "").trim();
+  if (!t) return undefined;
+  const ms = Date.parse(`${t.length === 16 ? `${t}:00` : t}+07:00`);
+  return Number.isNaN(ms) ? t : new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+export async function saveEvent(prev: FormState, fd: FormData): Promise<FormState> {
+  const n = prev.n + 1;
+  const v = values(fd);
+  const user = await currentUser();
+  if (!user || !(await canConfigure())) return { n, error: DENIED, values: v };
+  const id = String(fd.get("$id") ?? "");
+  const picked = (prefix: string) => [...fd.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+  const external = [...fd.keys()]
+    .filter((k) => k.startsWith("ext_label_"))
+    .map((k) => ({ label: String(fd.get(k)).trim(), note: String(fd.get(`ext_note_${k.slice(10)}`) ?? "").trim() || null }))
+    .filter((a) => a.label);
+  const body = {
+    name: v.name?.trim(),
+    starts_at: wib(fd.get("starts_at")),
+    ends_at: wib(fd.get("ends_at")),
+    affected_lot_ids: picked("affected:"),
+    alternatives: [...picked("alt:").map((lot_id) => ({ lot_id })), ...external],
+    ...(wib(fd.get("announce_from")) ? { announce_from: wib(fd.get("announce_from")) } : {}),
+  };
+  const fields = check(id ? "eventPatch" : "eventCreate", body) ?? {};
+  for (const k of ["starts_at", "ends_at", "announce_from"])
+    if (fields[k] && body[k as keyof typeof body] !== undefined) fields[k] = "Isi tanggal dan jam yang valid.";
+  if (fields.affected_lot_ids) fields.affected_lot_ids = "Pilih minimal satu kantong terdampak.";
+  if (Object.keys(fields).some((k) => k.startsWith("alternatives."))) fields.alternatives ??= "Nama lokasi maksimal 120 karakter, catatan 500.";
+  if (Object.keys(fields).length) return { n, fields, values: v, error: "Periksa kembali isian yang ditandai." };
+
+  const t = await store.getThresholds();
+  const r = id
+    ? events.patchEvent(id, body as events.EventPatch, { announceDays: t.event_announce_days_before })
+    : events.createEvent(body as events.EventCreate, { createdBy: user.username, announceDays: t.event_announce_days_before });
+  if (!r.ok) {
+    if ("field" in r) {
+      const { field } = r as events.RuleError;
+      const detail = field === "starts_at" ? `Acara harus didaftarkan paling lambat H-${t.event_announce_days_before} (RB-12).` : r.detail;
+      return { n, fields: { [field]: detail }, values: v, error: "Periksa kembali isian yang ditandai." };
+    }
+    return { n, error: r.detail, values: v };
+  }
+  revalidatePath("/", "layout");
+  redirect(`/admin/acara?disimpan=${encodeURIComponent(r.data.name)}`);
+}
+
+export async function removeEvent(prev: FormState, fd: FormData): Promise<FormState> {
+  const n = prev.n + 1;
+  if (!(await canConfigure())) return { n, error: DENIED };
+  const id = String(fd.get("id"));
+  const name = events.getEvent(id)?.name ?? id;
+  const r = events.deleteEvent(id);
+  if (!r.ok) return { n, error: r.detail };
+  revalidatePath("/", "layout");
+  redirect(`/admin/acara?dihapus=${encodeURIComponent(name)}`);
 }

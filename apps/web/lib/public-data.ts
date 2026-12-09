@@ -1,10 +1,12 @@
-// Public read model for the driver web (FE-PUB-02) and campus screens (FE-PUB-01).
+// Public read model for the driver web (FE-PUB-02/04) and campus screens (FE-PUB-01).
 // Lots and displays come from the API. Events, event mode and predictions are not served by apps/api yet
-// (contract: /public/events, /public/event-mode, /public/lots/{id}/prediction), so they stay dummy but are
-// computed from the live lot counts.
+// (contract: /public/events, /public/event-mode, /public/lots/{id}/prediction), so they come from the shared
+// event registry (lib/events.ts) and the dummy history (lib/history.ts), applied to the live lot counts.
 import type { components } from "@markisha/contracts";
 import { cache } from "react";
 import { ApiError, apiGet } from "./api";
+import { listEvents, phaseOf } from "./events";
+import { historicalPct } from "./history";
 
 type S = components["schemas"];
 export type LotSnapshot = S["LotSnapshot"];
@@ -131,41 +133,6 @@ function lotSnapshots(now: number, scenario: Scenario = "normal"): LotSnapshot[]
   return lots;
 }
 
-function publicEvents(now: number): PublicEvent[] {
-  const today = new Date(now);
-  const at = (days: number, utcHour: number) =>
-    iso(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + days, utcHour));
-  return [
-    {
-      id: "4f1c2b3a-9d8e-4c7b-a6f5-0e1d2c3b4a59",
-      name: "Sidang Terbuka Dies Natalis",
-      starts_at: iso(Math.floor(now / 3_600_000) * 3_600_000 - 3_600_000),
-      ends_at: iso(Math.floor(now / 3_600_000) * 3_600_000 + 4 * 3_600_000),
-      affected_lot_ids: ["aula-timur"],
-      alternatives: [{ lot_id: "labtek-8" }, { lot_id: "labtek-5" }, { label: "Sabuga", note: "Di luar area kajian; jalan kaki ±10 menit ke Aula." }],
-      announce_from: iso(now - 3 * DAY),
-    },
-    {
-      id: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
-      name: "Wisuda Desember",
-      starts_at: at(3, 1),
-      ends_at: at(3, 7),
-      affected_lot_ids: ["aula-timur", "aula-barat"],
-      alternatives: [{ lot_id: "labtek-8" }, { label: "Sabuga", note: "Di luar area kajian; jalan kaki ±10 menit ke Aula." }],
-      announce_from: at(0, 1),
-    },
-    {
-      id: "2b3c4d5e-6f70-4a81-92a3-b4c5d6e7f809",
-      name: "Seminar Nasional Teknik Sipil",
-      starts_at: at(9, 2),
-      ends_at: at(9, 9),
-      affected_lot_ids: ["aula-barat"],
-      alternatives: [{ lot_id: "labtek-5" }],
-      announce_from: at(6, 2),
-    },
-  ];
-}
-
 // Last good API answer per key. If the API stops answering, pages keep the old payload and its old
 // timestamp, so the client shows the G3 banner and RB-07 marks lots unavailable instead of erroring.
 const lastGood = new Map<string, { value: unknown; at: number }>();
@@ -206,50 +173,67 @@ export async function getLotSnapshots(scenario: Scenario = "normal"): Promise<Lo
   return (await lotsFor(scenario)).lots;
 }
 
-export async function getPublicEvents(): Promise<PublicEvent[]> {
-  return publicEvents(Date.now());
+const toPublic = ({ created_by: _, ...e }: ReturnType<typeof listEvents>[number]): PublicEvent => e;
+
+// ponytail: public API has no thresholds; PRD §6 default event_mode_lead_minutes.
+const LEAD_MINUTES = 120;
+
+/** Calendar: events overlapping [from, to), like GET /public/events. */
+export async function getPublicEvents(from = Date.now(), to = from + 90 * DAY): Promise<PublicEvent[]> {
+  return listEvents(from, to).map(toPublic);
 }
 
-// Mirrors the server rule in EventMode: announced from `announce_from`, active from 2 h before start
-// (event_mode_lead_minutes) until end; internal alternatives sorted by free slots, then external text.
+// Mirrors the server rule in EventMode: announced from `announce_from`, active from `event_mode_lead_minutes`
+// before start until end; internal alternatives sorted by free slots, then external text (F-09, RB-13).
 export async function getEventMode(scenario: Scenario = "normal"): Promise<EventMode> {
   const { lots: list, now } = await lotsFor(scenario);
   const lots = new Map(list.map((l) => [l.lot_id, l]));
-  const LEAD_MS = 120 * 60_000;
-  const events = publicEvents(now)
-    .filter((e) => Date.parse(e.announce_from) <= now && Date.parse(e.ends_at) > now)
-    .map((event) => {
-      const internal = event.alternatives
+  const events = listEvents(now)
+    .filter((e) => Date.parse(e.announce_from) <= now)
+    .map((e) => {
+      const internal = e.alternatives
         .filter((a): a is { lot_id: string } => "lot_id" in a)
         .map(({ lot_id }) => {
           const lot = lots.get(lot_id);
           return { lot_id, name: lot?.name ?? lot_id, free: lot?.free ?? null, status: lot?.status ?? "unavailable" };
         })
         .sort((a, b) => (b.free ?? -1) - (a.free ?? -1));
-      const external = event.alternatives.filter((a) => "label" in a);
-      return {
-        event,
-        phase: Date.parse(event.starts_at) - LEAD_MS <= now ? ("active" as const) : ("announced" as const),
-        alternatives: [...internal, ...external],
-      };
+      const external = e.alternatives.filter((a) => "label" in a);
+      const phase = phaseOf(e, now, LEAD_MINUTES) === "active" ? ("active" as const) : ("announced" as const);
+      return { event: toPublic(e), phase, alternatives: [...internal, ...external] };
     });
   return { generated_at: iso(now), events };
 }
 
-// ponytail: naive baseline from current free slots until the API serves /public/lots/{id}/prediction.
+// Event pockets on event day fill well above their normal curve (PRD F-12: event days use the average of
+// earlier event days). ponytail: flat 8 points of occupancy per 5 minutes until there is event history.
+const EVENT_FILL_PER_5MIN = 8;
+
+/**
+ * Baseline prediction (F-12, `method: baseline`): current count moved by how much the historical average
+ * for this hour and weekday changes between now and arrival. Same shape as /public/lots/{id}/prediction.
+ */
+export function predict(lot: LotSnapshot, eta: number, now: number, eventDay: boolean): Prediction | null {
+  if (lot.free === null || lot.occupied === null) return null;
+  const deltaPct = eventDay
+    ? EVENT_FILL_PER_5MIN * (eta / 5)
+    : historicalPct(lot.lot_id, lot.kind, now + eta * 60_000) - historicalPct(lot.lot_id, lot.kind, now);
+  const occupied = Math.round(lot.occupied + (lot.total_slots * deltaPct) / 100);
+  const predicted_free = Math.max(0, Math.min(lot.total_slots, lot.total_slots - occupied));
+  return { lot_id: lot.lot_id, eta_minutes: eta, predicted_free, method: "baseline", generated_at: iso(now) };
+}
+
 export async function getPredictions(scenario: Scenario = "normal"): Promise<Record<string, Prediction[]>> {
   const { lots, now } = await lotsFor(scenario);
+  const eventLots = new Set(
+    listEvents(now)
+      .filter((e) => phaseOf(e, now, LEAD_MINUTES) === "active")
+      .flatMap((e) => e.affected_lot_ids),
+  );
   const out: Record<string, Prediction[]> = {};
   for (const lot of lots) {
-    if (lot.free === null) continue;
-    const drift = lot.kind === "event_pocket" ? 0 : -1; // faculty lots keep filling in the morning
-    out[lot.lot_id] = ETA_OPTIONS.map((eta) => ({
-      lot_id: lot.lot_id,
-      eta_minutes: eta,
-      predicted_free: Math.max(0, (lot.free ?? 0) + drift * Math.round(eta / 5)),
-      method: "baseline",
-      generated_at: iso(now),
-    }));
+    const list = ETA_OPTIONS.map((eta) => predict(lot, eta, now, eventLots.has(lot.lot_id))).filter((p) => p !== null);
+    if (list.length) out[lot.lot_id] = list;
   }
   return out;
 }

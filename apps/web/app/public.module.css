@@ -371,6 +371,17 @@
   line-height: 1.4;
 }
 
+.prediction[data-full] {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.prediction[data-full] .method {
+  color: inherit;
+}
+
 .method {
   display: block;
   font-size: 13px;
