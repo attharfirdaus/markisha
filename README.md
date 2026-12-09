@@ -3,6 +3,8 @@
 Smart parking for ITB Ganesha faculty lots: camera-based slot detection, a public availability web
 and screens, Telegram notifications for officers, and a dashboard for UPT K3L.
 Requirements live in [docs/PRD.md](docs/PRD.md); architecture decisions in [docs/adr](docs/adr).
+Completed work is recorded in [docs/delivery-log.md](docs/delivery-log.md), because Jira boards
+filter `Done` items out of their default view.
 
 This repository is a contract-first monorepo. `packages/contracts` is the single source of truth for
 every payload exchanged between the API, the web app and the detector.

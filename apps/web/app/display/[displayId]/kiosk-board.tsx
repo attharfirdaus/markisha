@@ -11,7 +11,15 @@ import s from "./kiosk.module.css";
 // ponytail: 15 s polling stands in for SSE; matches camera_heartbeat_seconds so a screen lags one beat at most.
 const REFRESH_MS = 15_000;
 
-export function KioskBoard({ payload, eventMode }: { payload: DisplayPayload; eventMode: EventMode }) {
+export function KioskBoard({
+  payload,
+  eventMode,
+  lotNames,
+}: {
+  payload: DisplayPayload;
+  eventMode: EventMode;
+  lotNames: Record<string, string>;
+}) {
   const now = useNow(1000);
   const online = useOnline();
   useAutoRefresh(REFRESH_MS);
@@ -20,8 +28,7 @@ export function KioskBoard({ payload, eventMode }: { payload: DisplayPayload; ev
   const eventLots = new Set(
     eventMode.events.filter((e) => e.phase === "active").flatMap((e) => e.event.affected_lot_ids),
   );
-  const names = new Map(payload.lots.map((l) => [l.snapshot.lot_id, l.snapshot.name]));
-  const lotName = (id: string) => names.get(id) ?? id;
+  const lotName = (id: string) => lotNames[id] ?? id;
   const views = payload.lots.map((l) => ({ direction: l.direction, lot: freshView(l.snapshot, now) }));
   // Alternatives carry server counts; drop them once that lot is stale (RB-07).
   const unavailable = new Set(views.filter((v) => v.lot.status === "unavailable").map((v) => v.lot.lot_id));

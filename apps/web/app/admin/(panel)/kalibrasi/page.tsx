@@ -10,6 +10,14 @@ export const metadata: Metadata = { title: "Kalibrasi slot" };
 export default async function CalibrationIndex() {
   const { user, allowed } = await requireUser("upt_k3l");
   if (!allowed) return <Forbidden roles={user.roles} />;
+  const lots = await listLots();
+  const rows = (
+    await Promise.all(
+      lots.map(async (lot) =>
+        Promise.all((await listBlocks(lot.id)).map(async (b) => ({ lot, b, n: (await listSlots(b.id)).length }))),
+      ),
+    )
+  ).flat();
   return (
     <>
       <div>
@@ -32,9 +40,7 @@ export default async function CalibrationIndex() {
             </tr>
           </thead>
           <tbody>
-            {listLots().flatMap((lot) =>
-              listBlocks(lot.id).map((b) => {
-                const n = listSlots(b.id).length;
+            {rows.map(({ lot, b, n }) => {
                 return (
                   <tr key={b.id}>
                     <td>{lot.name}</td>
@@ -52,8 +58,7 @@ export default async function CalibrationIndex() {
                     </td>
                   </tr>
                 );
-              }),
-            )}
+              })}
           </tbody>
         </table>
       </div>

@@ -186,6 +186,11 @@ export function PublicHome({ lots, eventMode, events, predictions, generatedAt }
                     <IconPin className={s.inlineIcon} />
                     Area acara: {e.affected_lot_ids.map(lotName).join(", ")}
                   </p>
+                  {e.alternatives.length > 0 && (
+                    <p className={s.muted}>
+                      Alternatif: {e.alternatives.map((a) => ("lot_id" in a ? lotName(a.lot_id) : a.label)).join(", ")}
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>
@@ -270,18 +275,7 @@ function LotCard({
               Sebagian data tidak tersedia. Angka hanya dari blok yang kameranya aktif.
             </p>
           )}
-          {prediction && (
-            <p className={s.prediction}>
-              <IconTrend className={s.inlineIcon} />
-              <span>
-                Tiba {prediction.eta_minutes} menit lagi: sekitar{" "}
-                <strong className="num">{prediction.predicted_free} slot kosong</strong>
-                <span className={s.method}>
-                  {prediction.method === "baseline" ? "perkiraan dari rata-rata historis" : "perkiraan model"}
-                </span>
-              </span>
-            </p>
-          )}
+          {!lot.is_partial && prediction && <PredictionLine prediction={prediction} free={lot.free ?? 0} />}
         </>
       )}
 
@@ -311,6 +305,32 @@ function LotCard({
         )}
       </div>
     </article>
+  );
+}
+
+// F-12: tell drivers where the count is heading so they do not all chase the lot that looks emptiest
+// right now (herding risk, PRD §17.1).
+function PredictionLine({ prediction, free }: { prediction: Prediction; free: number }) {
+  const { eta_minutes: eta, predicted_free: p } = prediction;
+  const trend = p < free ? "berkurang" : p > free ? "bertambah" : "tetap";
+  return (
+    <p className={s.prediction} data-full={p === 0 || undefined}>
+      {p === 0 ? <IconAlert className={s.inlineIcon} /> : <IconTrend className={s.inlineIcon} />}
+      <span>
+        {p === 0 ? (
+          <>
+            <strong>Kemungkinan penuh</strong> jika Anda tiba {eta} menit lagi.
+          </>
+        ) : (
+          <>
+            Tiba {eta} menit lagi: sekitar <strong className="num">{p} slot kosong</strong> ({trend})
+          </>
+        )}
+        <span className={s.method}>
+          {prediction.method === "baseline" ? "Perkiraan dari rata-rata historis jam & hari yang sama" : "Perkiraan model"}, bukan jaminan.
+        </span>
+      </span>
+    </p>
   );
 }
 

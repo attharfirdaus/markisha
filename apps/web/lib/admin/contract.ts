@@ -12,9 +12,19 @@ import slot from "@markisha/contracts/schemas/domain/slot.schema.json";
 import slotInput from "@markisha/contracts/schemas/domain/slot-input.schema.json";
 import slotReplace from "@markisha/contracts/schemas/domain/slot-replace-request.schema.json";
 import loginRequest from "@markisha/contracts/schemas/domain/login-request.schema.json";
+import uuid from "@markisha/contracts/schemas/common/uuid.schema.json";
+import timestamp from "@markisha/contracts/schemas/common/timestamp.schema.json";
+import eventAlternative from "@markisha/contracts/schemas/domain/event-alternative.schema.json";
+import event from "@markisha/contracts/schemas/domain/event.schema.json";
+import eventCreate from "@markisha/contracts/schemas/domain/event-create.schema.json";
+import eventPatch from "@markisha/contracts/schemas/domain/event-patch.schema.json";
 
-const ajv = new Ajv2020({ allErrors: true, strict: true });
-const SCHEMAS = { lotKind, slug, lotId, geoPoint, polygon, lot, lotPatch, thresholds, slot, slotInput, slotReplace, loginRequest };
+// No ajv-formats: the timestamp pattern already pins the wire format; uuids are server-made.
+const ajv = new Ajv2020({ allErrors: true, strict: true, formats: { "date-time": true, uuid: true } });
+const SCHEMAS = {
+  lotKind, slug, lotId, geoPoint, polygon, lot, lotPatch, thresholds, slot, slotInput, slotReplace, loginRequest,
+  uuid, timestamp, eventAlternative, event, eventCreate, eventPatch,
+};
 for (const s of Object.values(SCHEMAS)) ajv.addSchema(s);
 
 export type SchemaName = keyof typeof SCHEMAS;
@@ -43,7 +53,9 @@ function message(e: ErrorObject): string {
     case "enum":
       return "Pilihan tidak valid.";
     case "minItems":
-      return `Minimal ${p.limit} titik.`;
+      return p.limit === 1 ? "Pilih minimal satu." : `Minimal ${p.limit} titik.`;
+    case "uniqueItems":
+      return "Ada pilihan yang dobel.";
     default:
       return "Nilai tidak valid.";
   }

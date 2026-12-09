@@ -1,7 +1,9 @@
-// Public read model for the driver web (FE-PUB-02) and campus screens (FE-PUB-01).
-// ponytail: dummy data until API-01 ships. Every function keeps the contract shape, so swapping a body
-// for `apiGet("/public/...")` from ./api is the whole migration.
+// Public read model for the driver web (FE-PUB-02/04) and campus screens (FE-PUB-01).
+// Lots, displays, events, event mode and predictions come from the API. The failure scenarios remain
+// local so FE-PUB-03 QA (U4, G1, G3) still works without changing the server.
 import type { components } from "@markisha/contracts";
+import { cache } from "react";
+import { ApiError, apiGet } from "./api";
 
 type S = components["schemas"];
 export type LotSnapshot = S["LotSnapshot"];
@@ -13,11 +15,11 @@ export type Prediction = S["Prediction"];
 export const ETA_OPTIONS = [5, 10, 15] as const;
 
 /**
- * Dummy-only failure scenarios for FE-PUB-03 QA (U4, G1, G3), picked with `?skenario=` on public pages:
+ * `normal` reads the API. The others are dummy failure scenarios for FE-PUB-03 QA (U4, G1, G3), picked with
+ * `?skenario=` on public pages:
  * - `sebagian`: one camera per multi-block lot is down (OQ-1, `is_partial`).
  * - `basi`: every camera is down; the server still answers (RB-07, all `unavailable`).
  * - `terputus`: the client stopped receiving updates; the last payload is 5 minutes old (G3).
- * ponytail: delete with the dummy layer when API-01 lands.
  */
 export const SCENARIOS = ["normal", "sebagian", "basi", "terputus"] as const;
 export type Scenario = (typeof SCENARIOS)[number];
@@ -128,93 +130,106 @@ function lotSnapshots(now: number, scenario: Scenario = "normal"): LotSnapshot[]
   return lots;
 }
 
-function publicEvents(now: number): PublicEvent[] {
-  const today = new Date(now);
-  const at = (days: number, utcHour: number) =>
-    iso(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + days, utcHour));
-  return [
-    {
-      id: "4f1c2b3a-9d8e-4c7b-a6f5-0e1d2c3b4a59",
-      name: "Sidang Terbuka Dies Natalis",
-      starts_at: iso(Math.floor(now / 3_600_000) * 3_600_000 - 3_600_000),
-      ends_at: iso(Math.floor(now / 3_600_000) * 3_600_000 + 4 * 3_600_000),
-      affected_lot_ids: ["aula-timur"],
-      alternatives: [{ lot_id: "labtek-8" }, { lot_id: "labtek-5" }, { label: "Sabuga", note: "Di luar area kajian; jalan kaki ±10 menit ke Aula." }],
-      announce_from: iso(now - 3 * DAY),
-    },
-    {
-      id: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
-      name: "Wisuda Desember",
-      starts_at: at(3, 1),
-      ends_at: at(3, 7),
-      affected_lot_ids: ["aula-timur", "aula-barat"],
-      alternatives: [{ lot_id: "labtek-8" }, { label: "Sabuga", note: "Di luar area kajian; jalan kaki ±10 menit ke Aula." }],
-      announce_from: at(0, 1),
-    },
-    {
-      id: "2b3c4d5e-6f70-4a81-92a3-b4c5d6e7f809",
-      name: "Seminar Nasional Teknik Sipil",
-      starts_at: at(9, 2),
-      ends_at: at(9, 9),
-      affected_lot_ids: ["aula-barat"],
-      alternatives: [{ lot_id: "labtek-5" }],
-      announce_from: at(6, 2),
-    },
-  ];
-}
-
-export async function getLotSnapshots(scenario: Scenario = "normal"): Promise<LotSnapshot[]> {
-  return lotSnapshots(clockFor(scenario), scenario);
-}
-
-export async function getPublicEvents(): Promise<PublicEvent[]> {
-  return publicEvents(Date.now());
-}
-
-// Mirrors the server rule in EventMode: announced from `announce_from`, active from 2 h before start
-// (event_mode_lead_minutes) until end; internal alternatives sorted by free slots, then external text.
-export async function getEventMode(scenario: Scenario = "normal"): Promise<EventMode> {
-  const now = clockFor(scenario);
-  const lots = new Map(lotSnapshots(now, scenario).map((l) => [l.lot_id, l]));
-  const LEAD_MS = 120 * 60_000;
-  const events = publicEvents(now)
-    .filter((e) => Date.parse(e.announce_from) <= now && Date.parse(e.ends_at) > now)
-    .map((event) => {
-      const internal = event.alternatives
-        .filter((a): a is { lot_id: string } => "lot_id" in a)
-        .map(({ lot_id }) => {
-          const lot = lots.get(lot_id);
-          return { lot_id, name: lot?.name ?? lot_id, free: lot?.free ?? null, status: lot?.status ?? "unavailable" };
-        })
-        .sort((a, b) => (b.free ?? -1) - (a.free ?? -1));
-      const external = event.alternatives.filter((a) => "label" in a);
-      return {
-        event,
-        phase: Date.parse(event.starts_at) - LEAD_MS <= now ? ("active" as const) : ("announced" as const),
-        alternatives: [...internal, ...external],
-      };
-    });
-  return { generated_at: iso(now), events };
-}
-
-// ponytail: all three ETAs precomputed so the selector needs no request; API-01 serves one ETA per call.
-export async function getPredictions(scenario: Scenario = "normal"): Promise<Record<string, Prediction[]>> {
-  const now = clockFor(scenario);
-  const out: Record<string, Prediction[]> = {};
-  for (const lot of lotSnapshots(now, scenario)) {
-    if (lot.free === null) continue;
-    const drift = lot.kind === "event_pocket" ? 0 : -1; // faculty lots keep filling in the morning
-    out[lot.lot_id] = ETA_OPTIONS.map((eta) => ({
-      lot_id: lot.lot_id,
-      eta_minutes: eta,
-      predicted_free: Math.max(0, (lot.free ?? 0) + drift * Math.round(eta / 5)),
-      method: "baseline",
-      generated_at: iso(now),
-    }));
+// Last good API answer per key. If the API stops answering, pages keep the old payload and its old
+// timestamp, so the client shows the G3 banner and RB-07 marks lots unavailable instead of erroring.
+const lastGood = new Map<string, { value: unknown; at: number }>();
+async function live<T>(key: string, load: () => Promise<T>): Promise<{ value: T; at: number }> {
+  try {
+    const hit = { value: await load(), at: Date.now() };
+    lastGood.set(key, hit);
+    return hit;
+  } catch (err) {
+    const hit = lastGood.get(key) as { value: T; at: number } | undefined;
+    if (hit && !(err instanceof ApiError && err.status === 404)) return hit;
+    throw err;
   }
+}
+
+async function allLots(): Promise<LotSnapshot[]> {
+  const out: LotSnapshot[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await apiGet("/public/lots", { query: { limit: 200, cursor } });
+    out.push(...res.data);
+    cursor = res.page.next_cursor ?? undefined;
+  } while (cursor);
   return out;
 }
 
+// One API read per request, shared by every getter on the page.
+const lotsFor = cache(async (scenario: Scenario): Promise<{ lots: LotSnapshot[]; now: number }> => {
+  if (scenario !== "normal") {
+    const now = clockFor(scenario);
+    return { lots: lotSnapshots(now, scenario), now };
+  }
+  const { value, at } = await live("lots", allLots);
+  return { lots: value, now: at };
+});
+
+export async function getLotSnapshots(scenario: Scenario = "normal"): Promise<LotSnapshot[]> {
+  return (await lotsFor(scenario)).lots;
+}
+
+async function fetchEvents(from: number, to: number): Promise<PublicEvent[]> {
+  const out: PublicEvent[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await apiGet("/public/events", {
+      query: { from: iso(from), to: iso(to), limit: 200, cursor },
+    });
+    out.push(...res.data);
+    cursor = res.page.next_cursor ?? undefined;
+  } while (cursor);
+  return out;
+}
+
+/** Calendar: events overlapping [from, to), like GET /public/events. Scenario mode stays local. */
+export async function getPublicEvents(
+  scenario: Scenario = "normal",
+  from = Date.now(),
+  to = from + 90 * DAY,
+): Promise<PublicEvent[]> {
+  if (scenario !== "normal") return [];
+  const { value } = await live(`events:${from}:${to}`, () => fetchEvents(from, to));
+  return value;
+}
+
+export async function getEventMode(scenario: Scenario = "normal"): Promise<EventMode> {
+  if (scenario !== "normal") {
+    // Scenario mode is for lot freshness QA; keep the page deterministic without a live event feed.
+    return { generated_at: iso(clockFor(scenario)), events: [] };
+  }
+  const { value } = await live("event-mode", () => apiGet("/public/event-mode"));
+  return value;
+}
+
+async function predictionFor(lotId: string, eta: number): Promise<Prediction | null> {
+  try {
+    return await apiGet("/public/lots/{lot_id}/prediction", {
+      path: { lot_id: lotId },
+      query: { eta_minutes: eta },
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPredictions(scenario: Scenario = "normal"): Promise<Record<string, Prediction[]>> {
+  if (scenario !== "normal") return {};
+  const { lots } = await lotsFor("normal");
+  const eligible = lots.filter((lot) => !lot.is_stale && !lot.is_partial);
+  const entries = await Promise.all(
+    eligible.map(async (lot) => {
+      const list = (
+        await Promise.all(ETA_OPTIONS.map((eta) => predictionFor(lot.lot_id, eta)))
+      ).filter((prediction): prediction is Prediction => prediction !== null);
+      return [lot.lot_id, list] as const;
+    }),
+  );
+  return Object.fromEntries(entries.filter(([, list]) => list.length > 0));
+}
+
+// Dummy screen for the failure scenarios only.
 const DISPLAYS: Record<string, { name: string; lots: { lot_id: string; direction: string }[] }> = {
   "gerbang-utara": {
     name: "Gerbang Utara",
@@ -228,6 +243,14 @@ const DISPLAYS: Record<string, { name: string; lots: { lot_id: string; direction
 };
 
 export async function getDisplayPayload(displayId: string, scenario: Scenario = "normal"): Promise<DisplayPayload | null> {
+  if (scenario === "normal") {
+    try {
+      return (await live(`display:${displayId}`, () => apiGet("/public/displays/{display_id}", { path: { display_id: displayId } }))).value;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
+  }
   const display = DISPLAYS[displayId];
   if (!display) return null;
   const now = clockFor(scenario);

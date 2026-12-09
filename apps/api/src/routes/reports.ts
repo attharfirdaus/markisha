@@ -26,10 +26,15 @@ function responseStats(
   deps: Deps,
   fromMs: number,
   toMs: number,
+  lotId?: string,
 ): ResponseTimeStats {
   const incidents = [...deps.store.incidents.values()].filter((incident) => {
     const started = Date.parse(incident.startedAt);
-    return started >= fromMs && started < toMs;
+    return (
+      started >= fromMs &&
+      started < toMs &&
+      (lotId === undefined || incident.lotId === lotId)
+    );
   });
   const byId = new Map(incidents.map((incident) => [incident.id, incident]));
   const byIncident = new Map<string, NotificationRecord[]>();
@@ -219,6 +224,75 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
   });
 
   app.get<{ Querystring: { from?: string; to?: string } }>(
+    `${BASE}/admin/analytics/imbalance`,
+    async (request, reply) => {
+      const context = requireRoles(request, reply, deps, ["upt_k3l"]);
+      if (!context) return;
+      const now = deps.now();
+      const range = timeRange(
+        request.query.from,
+        request.query.to,
+        now.getTime() - deps.thresholds.review_period_days * DAY_MS,
+        now.getTime(),
+      );
+      if (!range.ok) return sendProblem(reply, request, 400, "Bad Request", range.message);
+
+      // K2 compares faculty lots; event pockets have their own peak pattern and would skew the spread.
+      const faculty = deps.store.listAllLots().filter((lot) => lot.kind === "faculty_lot");
+      const step = HOUR_MS;
+      const firstBucket = bucketStart(range.fromMs, "hour");
+      const lastBucket = bucketStart(range.toMs - 1, "hour");
+      const bucketCount = Math.floor((lastBucket - firstBucket) / step) + 1;
+      if (bucketCount > MAX_BUCKETS) {
+        return sendProblem(
+          reply,
+          request,
+          400,
+          "Bad Request",
+          `The requested range has more than ${MAX_BUCKETS} hourly buckets.`,
+        );
+      }
+
+      const samples = deps.store.samplesInRange(range.fromMs, range.toMs);
+      const points: Array<{
+        bucket_start: string;
+        stddev_occupancy_pct: number | null;
+        lot_count: number;
+      }> = [];
+      for (let start = firstBucket; start <= lastBucket; start += step) {
+        const byLot = new Map<string, number[]>();
+        for (const sample of samples) {
+          const captured = Date.parse(sample.capturedAt);
+          if (captured < start || captured >= start + step) continue;
+          if (!faculty.some((lot) => lot.id === sample.lotId)) continue;
+          const values = byLot.get(sample.lotId) ?? [];
+          values.push(sample.occupancyPct);
+          byLot.set(sample.lotId, values);
+        }
+        const averages = [...byLot.values()].map((values) => mean(values) ?? 0);
+        const deviation = stddev(averages);
+        points.push({
+          bucket_start: toWire(new Date(start)),
+          stddev_occupancy_pct: deviation === null ? null : round1(deviation),
+          lot_count: averages.length,
+        });
+      }
+
+      const deviations = points.flatMap((point) =>
+        point.stddev_occupancy_pct === null ? [] : [point.stddev_occupancy_pct],
+      );
+      return {
+        from: toWire(new Date(range.fromMs)),
+        to: toWire(new Date(range.toMs)),
+        interval_minutes: 60,
+        points,
+        mean_stddev_occupancy_pct:
+          deviations.length > 0 ? round1(mean(deviations) ?? 0) : null,
+      };
+    },
+  );
+
+  app.get<{ Querystring: { from?: string; to?: string } }>(
     `${BASE}/admin/analytics/response-times`,
     async (request, reply) => {
       const context = requireRoles(request, reply, deps, ["upt_k3l", "head_security"]);
@@ -231,7 +305,16 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
         now.getTime(),
       );
       if (!range.ok) return sendProblem(reply, request, 400, "Bad Request", range.message);
-      return responseStats(deps, range.fromMs, range.toMs);
+
+      return {
+        from: toWire(new Date(range.fromMs)),
+        to: toWire(new Date(range.toMs)),
+        overall: responseStats(deps, range.fromMs, range.toMs),
+        by_lot: deps.store.listAllLots().map((lot) => ({
+          lot_id: lot.id,
+          stats: responseStats(deps, range.fromMs, range.toMs, lot.id),
+        })),
+      };
     },
   );
 
