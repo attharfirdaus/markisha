@@ -1,9 +1,12 @@
 [project]
 name = "markisha-detector"
 version = "0.1.0"
-description = "Markisha detector service (CORE-01 stub: contract consumer only)."
+description = "Markisha detector: YOLO26m ONNX slot occupancy and outside-marking violations (DET-01, DET-02)."
 requires-python = ">=3.14"
 dependencies = [
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "opencv-python-headless>=5.1.0.95",
     "pydantic>=2.14.4",
 ]
 

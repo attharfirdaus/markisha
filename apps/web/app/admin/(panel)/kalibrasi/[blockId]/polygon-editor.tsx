@@ -9,7 +9,7 @@ import s from "./editor.module.css";
 type Pt = [number, number];
 type Drag = { slot: number; vertex: number; start: Pt; orig: Pt[]; moved: boolean };
 
-// ponytail: no contract endpoint serves a camera snapshot yet, so the frame is a placeholder or a local upload.
+// The frame is the detector's live full-resolution snapshot when it runs, else a placeholder or a local upload.
 const DEFAULT_FRAME = { url: null as string | null, w: 1280, h: 720 };
 
 const toInput = ({ block_id: _, ...rest }: Slot): SlotInput => rest;
@@ -43,6 +43,15 @@ export function PolygonEditor({ block, initial }: { block: Block; initial: Slot[
     return () => removeEventListener("beforeunload", warn);
   }, [dirty]);
   useEffect(() => () => void (frame.url && URL.revokeObjectURL(frame.url)), [frame.url]);
+  useEffect(() => {
+    if (!block.camera_id) return;
+    let live = true;
+    fetch(`/admin/kamera-stream/${block.camera_id}?frame=raw`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => live && blob && loadFrame(blob, "dari detector"))
+      .catch(() => {}); // detector not running: keep the placeholder
+    return () => void (live = false);
+  }, [block.camera_id]);
 
   function commit(next: SlotInput[], note?: string) {
     history.current.push(slots);
@@ -198,15 +207,18 @@ export function PolygonEditor({ block, initial }: { block: Block; initial: Slot[
     svg.current?.focus();
   }
 
-  function onUpload(file: File | undefined) {
-    if (!file) return;
+  function loadFrame(file: Blob, source = "") {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       setFrame({ url, w: img.naturalWidth, h: img.naturalHeight });
-      setAnnounce(`Gambar kamera ${img.naturalWidth}×${img.naturalHeight} dimuat.`);
+      setAnnounce(`Gambar kamera ${img.naturalWidth}×${img.naturalHeight} dimuat${source && ` ${source}`}.`);
     };
     img.src = url;
+  }
+
+  function onUpload(file: File | undefined) {
+    if (file) loadFrame(file);
   }
 
   function save() {

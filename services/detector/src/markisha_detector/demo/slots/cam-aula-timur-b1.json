@@ -1,0 +1,258 @@
+{
+  "block_id": "aula-timur-b1",
+  "slots": [
+    {
+      "id": "aula-timur-b1-d01",
+      "code": "D01",
+      "polygon": [
+        [
+          919,
+          156
+        ],
+        [
+          955,
+          156
+        ],
+        [
+          955,
+          184
+        ],
+        [
+          919,
+          184
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d02",
+      "code": "D02",
+      "polygon": [
+        [
+          249,
+          212
+        ],
+        [
+          302,
+          212
+        ],
+        [
+          302,
+          227
+        ],
+        [
+          249,
+          227
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d03",
+      "code": "D03",
+      "polygon": [
+        [
+          27,
+          231
+        ],
+        [
+          73,
+          231
+        ],
+        [
+          73,
+          252
+        ],
+        [
+          27,
+          252
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d04",
+      "code": "D04",
+      "polygon": [
+        [
+          99,
+          213
+        ],
+        [
+          184,
+          213
+        ],
+        [
+          184,
+          262
+        ],
+        [
+          99,
+          262
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d05",
+      "code": "D05",
+      "polygon": [
+        [
+          195,
+          231
+        ],
+        [
+          296,
+          231
+        ],
+        [
+          296,
+          271
+        ],
+        [
+          195,
+          271
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d06",
+      "code": "D06",
+      "polygon": [
+        [
+          295,
+          209
+        ],
+        [
+          391,
+          209
+        ],
+        [
+          391,
+          244
+        ],
+        [
+          295,
+          244
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d07",
+      "code": "D07",
+      "polygon": [
+        [
+          816,
+          214
+        ],
+        [
+          944,
+          214
+        ],
+        [
+          944,
+          303
+        ],
+        [
+          816,
+          303
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d08",
+      "code": "D08",
+      "polygon": [
+        [
+          422,
+          248
+        ],
+        [
+          544,
+          248
+        ],
+        [
+          544,
+          307
+        ],
+        [
+          422,
+          307
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d09",
+      "code": "D09",
+      "polygon": [
+        [
+          546,
+          242
+        ],
+        [
+          745,
+          242
+        ],
+        [
+          745,
+          344
+        ],
+        [
+          546,
+          344
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d10",
+      "code": "D10",
+      "polygon": [
+        [
+          680,
+          255
+        ],
+        [
+          859,
+          255
+        ],
+        [
+          859,
+          364
+        ],
+        [
+          680,
+          364
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-timur-b1-d11",
+      "code": "D11",
+      "polygon": [
+        [
+          802,
+          297
+        ],
+        [
+          942,
+          297
+        ],
+        [
+          942,
+          393
+        ],
+        [
+          802,
+          393
+        ]
+      ],
+      "is_reserved": false
+    }
+  ]
+}

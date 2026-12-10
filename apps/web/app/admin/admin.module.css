@@ -506,3 +506,18 @@
     break-inside: avoid;
   }
 }
+
+/* ---------------------------------------------------------------- CCTV */
+.cctv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+.cctvImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  background: #000;
+}

@@ -14,6 +14,7 @@ const LINKS: { href: string; label: string; roles: Role[] | null }[] = [
   { href: "/admin/lot", label: "Lot", roles: ["upt_k3l"] },
   { href: "/admin/ambang", label: "Ambang", roles: ["upt_k3l"] },
   { href: "/admin/kalibrasi", label: "Kalibrasi slot", roles: ["upt_k3l"] },
+  { href: "/admin/kamera", label: "Kamera", roles: ["upt_k3l", "system_admin"] },
 ];
 
 export function NavLinks({ roles }: { roles: Role[] }) {
