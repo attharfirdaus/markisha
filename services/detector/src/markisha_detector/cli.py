@@ -150,6 +150,7 @@ def cmd_render_demo(args: argparse.Namespace) -> int:
         cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
 
     occupied = {slot["id"]: False for slot in slots}
+    ratios = {slot["id"]: 0.0 for slot in slots}
     frames = 0
     while True:
         if end_frame is not None and frames >= end_frame - start_frame:
@@ -158,23 +159,42 @@ def cmd_render_demo(args: argparse.Namespace) -> int:
         if not ok:
             break
         if frames % max(1, args.stride) == 0:
-            detections = detector.detect(frame)
+            detections = detector.detect(frame, cam.tiles)
             for slot in slots:
                 best = max((overlap_ratio(d.box, slot["polygon"]) for d in detections), default=0.0)
+                ratios[slot["id"]] = best
                 occupied[slot["id"]] = best >= args.threshold
 
         image = frame.copy()
         for slot in slots:
-            colour = (60, 60, 230) if occupied[slot["id"]] else (80, 200, 80)
+            if occupied[slot["id"]]:
+                colour = (60, 60, 230)  # occupied: red
+            elif ratios[slot["id"]] >= args.threshold * 0.6:
+                colour = (0, 255, 255)  # a car box partially covers it: yellow
+            else:
+                colour = (80, 200, 80)  # confidently empty: green
             points = np.array(slot["polygon"], dtype=np.int32)
             cv2.polylines(image, [points], True, colour, 2)
             cv2.putText(image, slot["code"], tuple(points[0] + (3, 14)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, colour, 1)
 
-        free = sum(1 for value in occupied.values() if not value)
+        uncertain = sum(
+            1
+            for slot in slots
+            if not occupied[slot["id"]] and ratios[slot["id"]] >= args.threshold * 0.6
+        )
+        free = sum(1 for value in occupied.values() if not value) - uncertain
         cv2.rectangle(image, (0, 0), (width, 34), (0, 0, 0), -1)
         cv2.putText(image, "DEMO SIMULASI - BUKAN KAMERA LOKASI NYATA", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
         cv2.rectangle(image, (0, height - 34), (width, height), (0, 0, 0), -1)
-        cv2.putText(image, f"{free} slot kosong  |  YOLO26m ONNX", (10, height - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        cv2.putText(
+            image,
+            f"{free} slot kosong  |  {uncertain} belum yakin  |  YOLO26m ONNX",
+            (10, height - 10),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.7,
+            (255, 255, 255),
+            2,
+        )
         writer.write(image if scale == 1 else cv2.resize(image, size))
         frames += 1
 
@@ -256,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     cmd.set_defaults(func=cmd_calibrate)
 
     cmd = sub.add_parser("render-demo", help="Render an annotated demo clip for the public page.")
-    cmd.add_argument("--camera", default="cam-labtek-8-b1", help="Camera id to render.")
+    cmd.add_argument("--camera", default="cam-aula-barat-b1", help="Camera id to render.")
     cmd.add_argument("--output", type=Path, help="Output MP4 path.")
     cmd.add_argument("--start", type=float, default=0, help="Start second in the sample.")
     cmd.add_argument("--end", type=float, default=0, help="End second in the sample; 0 means the end.")

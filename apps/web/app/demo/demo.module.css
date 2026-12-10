@@ -120,6 +120,10 @@
   border-color: #dc2626;
   background: rgb(220 38 38 / 0.15);
 }
+.swatch[data-tone="uncertain"] {
+  border-color: #eab308;
+  background: rgb(234 179 8 / 0.15);
+}
 .swatch[data-tone="count"] {
   border-color: var(--text-muted);
   background: var(--surface-2);

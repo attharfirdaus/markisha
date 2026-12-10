@@ -85,7 +85,8 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, de
         <ConnectionBanner state={connection} generatedAt={generatedAt} variant="public" />
         {demoLive && (
           <div className={s.demoLiveBanner} role="status">
-            <strong>Mode demo live.</strong> Kamera di setiap kartu adalah klip demo, bukan CCTV lokasi nyata.
+            <strong>Mode demo live.</strong> Kamera di setiap kartu adalah klip demo, bukan CCTV lokasi nyata. Hijau
+            kosong, merah terisi, kuning belum yakin.
           </div>
         )}
         {active.length > 0 && (

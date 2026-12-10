@@ -77,7 +77,7 @@ def calibrate(camera: DemoCamera, detector: Yolo26Detector, samples: int = 40) -
         if not ok:
             continue
         preview = frame if preview is None else preview
-        frames_dets.append([d for d in detector.detect(frame) if not ignored(d.box, camera)])
+        frames_dets.append([d for d in detector.detect(frame, camera.tiles) if not ignored(d.box, camera)])
     cap.release()
 
     slots = slots_from_boxes(camera.block_id, cluster_parked(frames_dets))

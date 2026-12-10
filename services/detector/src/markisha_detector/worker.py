@@ -198,7 +198,7 @@ class CameraWorker(threading.Thread):
         cfg, th = self.config, self.config["thresholds"]
         slots = cfg["slots"]
         excluded = self.camera.exclude
-        self.dets = [d for d in self.detector.detect(frame) if not any(box_cover(d.box, z) > 0.5 for z in excluded)]
+        self.dets = [d for d in self.detector.detect(frame, self.camera.tiles) if not any(box_cover(d.box, z) > 0.5 for z in excluded)]
 
         changed = False
         for slot_id, (occupied, conf) in match_slots(self.dets, slots, th["slot_overlap_threshold"]).items():
@@ -271,14 +271,22 @@ class CameraWorker(threading.Thread):
                 log.warning("%s: violation rejected (%s)", self.camera.camera_id, exc)
             self.violations.popleft()
 
-    # -- overlay for the dashboard CCTV view (never sent to public pages)
+    # -- overlay for the dashboard CCTV view and the explicit demo-only public page
     def render(self, frame: np.ndarray, now: float) -> bytes:
         img = frame.copy()
         if self.config:
             states = self.debouncer.states
+            uncertain_below = 1 - self.config["thresholds"]["slot_overlap_threshold"] * 0.6
             for s in self.config["slots"]:
                 st = states.get(s["slot_id"])
-                colour = (128, 128, 128) if not st else ((60, 60, 230) if st.stable else (80, 200, 80))
+                if not st:
+                    colour = (128, 128, 128)  # no reading yet
+                elif st.stable:
+                    colour = (60, 60, 230)  # occupied: red
+                elif st.confidence < uncertain_below:
+                    colour = (0, 255, 255)  # uncertain empty: yellow, a car box may be partially over it
+                else:
+                    colour = (80, 200, 80)  # confidently empty: green
                 pts = np.array(s["polygon"], dtype=np.int32)
                 cv2.polylines(img, [pts], True, colour, 2)
                 cv2.putText(img, s["code"], tuple(pts[0] + (3, 14)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, colour, 1)
