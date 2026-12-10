@@ -58,6 +58,17 @@ The demo page shows the annotated video, the live free count for the lot, and th
 by side. The detector draws green boxes for empty slots, red boxes for occupied slots, and orange
 boxes for cars parked outside the markings.
 
+## Public demo page
+
+`/demo` is a public page that plays a 16-second recording annotated by the same ONNX model. It is a
+fixed H.264 asset, not a live camera feed. The page says clearly that it is a simulation. The live
+detector stream stays behind the dashboard at `/admin/demo` and `/admin/kamera` for `upt_k3l` and
+`system_admin`. This keeps the public page free of live camera images while still showing how the
+detection works.
+
+The recording is generated with `markisha-detector render-demo --camera cam-aula-barat-b1`, then
+transcoded to H.264 with ffmpeg. The source clip and model are committed under `services/detector/`.
+
 ## Limits
 
 The seasonal baseline assumes the same hour and weekday behave similarly. Events, holidays, rain and

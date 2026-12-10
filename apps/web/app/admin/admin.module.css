@@ -1,18 +1,29 @@
-/* Dashboard: dense, calm, desktop-first but usable down to 360 px. */
+/* Dashboard: grouped sidebar, calm content column, usable down to 360 px. */
 .shell {
   min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: 248px minmax(0, 1fr);
+  background: var(--bg);
 }
 
-.topbar {
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  padding: 10px 24px;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 14px;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.sidebarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px;
 }
 
 .brand {
@@ -35,18 +46,34 @@
   font-weight: 800;
 }
 
-.nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.sidebarClose {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sidebarNav {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding-right: 2px;
 }
 
 .navLink {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-weight: 550;
@@ -59,19 +86,87 @@
 .navLink[aria-current="page"] {
   background: var(--surface-2);
   color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--primary);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
-.who {
+.navGroup {
+  display: grid;
+  gap: 2px;
+}
+.navLabel {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 14px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.navLabel::-webkit-details-marker {
+  display: none;
+}
+.navChevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 200ms var(--ease);
+}
+details[open] > .navLabel .navChevron {
+  transform: rotate(180deg);
+}
+
+.sidebarFoot {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.userBox {
+  display: grid;
+  gap: 1px;
+  padding: 0 10px;
+  font-size: 13px;
   color: var(--text-muted);
 }
-.who strong {
+.userBox strong {
   color: var(--text);
   font-weight: 600;
+}
+
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobileBar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.menuButton {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backdrop {
+  display: none;
 }
 
 .content {
@@ -82,6 +177,42 @@
   display: grid;
   gap: 24px;
   align-content: start;
+}
+
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(300px, 86vw);
+    transform: translateX(-100%);
+    transition: transform 200ms var(--ease);
+    box-shadow: 0 10px 40px rgb(15 23 42 / 0.25);
+  }
+  .sidebar[data-open] {
+    transform: translateX(0);
+  }
+  .sidebarClose {
+    display: inline-grid;
+    place-items: center;
+  }
+  .mobileBar {
+    display: flex;
+  }
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    border: 0;
+    background: rgb(15 23 42 / 0.35);
+  }
+  .content {
+    padding: 20px 16px 48px;
+  }
 }
 
 .pageHead {
@@ -408,6 +539,24 @@
 .tile span {
   font-size: 14px;
   color: var(--text-muted);
+}
+
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.statusItem {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.statusValue {
+  font-size: 18px;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- events */

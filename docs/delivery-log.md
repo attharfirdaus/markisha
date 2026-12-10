@@ -35,8 +35,12 @@ committed ONNX model and demo clips, so a fresh clone can start it without an ex
 
 | Ticket | Scope | Pull request | State | Remaining |
 |---|---|---|---|---|
+| SCRUM-18 | Public demo page with the ONNX-annotated recording | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
+| SCRUM-18 | Telegram group routing, photo proxy and action pages for outside-marking reports | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Configured for UPT K3L PARKIR ITB; test photo and action buttons delivered |
+| — | Grouped admin sidebar and simpler overview | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
+| SCRUM-21 | Forecast timezone lookup optimization for the 28-day history | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
 | SCRUM-18 | Add the team's own demo video and verify the overlay on it | — | In progress | Put the video in `deploy/source-clips`; add a camera entry, prepare the sample, calibrate and run |
-| — | Mount the committed detector model and samples in the compose | [#13](https://github.com/attharfirdaus/markisha/pull/13) | In progress | Merge after review |
+| — | Mount the committed detector model and samples in the compose | [#13](https://github.com/attharfirdaus/markisha/pull/13) | Merged | `bcca764` |
 | SCRUM-18 | CV-04 dashboard CCTV, MJPEG stream and demo camera playback landed | [#7](https://github.com/attharfirdaus/markisha/pull/7) | In progress | Explicit G1/G2 simulation and the low-confidence block marker for G2 |
 | SCRUM-19 | CV-TEST has 17 detector unit tests | [#7](https://github.com/attharfirdaus/markisha/pull/7) | To Do | U1/U2/G4 accuracy and occlusion evaluation, F1 per slot against the 0.80 target |
 

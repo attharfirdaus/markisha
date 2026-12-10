@@ -113,6 +113,39 @@ To prepare one new video without touching the committed clips, add a camera entr
 `deploy/source-clips/`, and pass `--camera <camera-id>` to `prepare-samples` and `calibrate`.
 The demo page lists the camera by the block it is attached to.
 
+## Telegram alerts
+
+The API records every alert even without a bot. To deliver them to the UPT K3L group:
+
+1. Create a bot with `@BotFather` and keep its token private.
+2. Create a Telegram group for UPT K3L and add the bot.
+3. Send a message in the group, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the negative `chat.id`.
+4. Put the token and chat id in `deploy/.env`.
+
+   ```text
+   TELEGRAM_BOT_TOKEN=...
+   TELEGRAM_CHAT_ID=-100...
+   ```
+
+5. Recreate the API container so it reads the new environment.
+
+   ```bash
+   podman-compose --env-file deploy/.env -f deploy/compose.yaml up -d --no-build --force-recreate api
+   ```
+
+6. Send a test message.
+
+   ```bash
+   podman exec markisha-api node scripts/telegram-test.ts
+   ```
+
+`TELEGRAM_CHAT_ID` is optional. When set, every alert goes to that group instead of the seeded
+officer chat ids. Leave it empty to use each officer's own `telegram_chat_id`.
+
+The detector sends an outside-marking violation after `violation_minutes` (default 3). Lower it in
+`/admin/ambang` for a faster demo; the detector refreshes its config every 60 seconds. The violation
+zone is configured per camera in `demo/cameras.json`.
+
 ## Cloudflare Tunnel
 
 The tunnel is created once with `cloudflared tunnel login`, which prints a one-time URL. Open it in

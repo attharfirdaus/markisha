@@ -7,33 +7,40 @@ import s from "../admin.module.css";
 export default async function AdminHome() {
   const { user } = await requireUser();
   const configure = user.roles.includes("upt_k3l");
+  const monitor = configure || user.roles.includes("head_security");
   // Only upt_k3l may read config; other roles get the short note below.
   const lots = configure ? await listLots() : [];
-  const blocks = (await Promise.all(lots.map((l) => listBlocks(l.id)))).flat();
-  const slotCounts = await Promise.all(blocks.map(async (b) => (await listSlots(b.id)).length));
-  const uncalibrated = slotCounts.filter((n) => n === 0).length;
+  const blocks = (await Promise.all(lots.map((lot) => listBlocks(lot.id)))).flat();
+  const slotCounts = await Promise.all(blocks.map(async (block) => (await listSlots(block.id)).length));
+  const uncalibrated = slotCounts.filter((count) => count === 0).length;
+  const calibrated = blocks.length - uncalibrated;
   const t = configure ? await getThresholds() : null;
-  const monitor = configure || user.roles.includes("head_security");
   const now = Date.now();
   const events = t ? await listEvents() : [];
-  const upcoming = t ? events.filter((e) => phaseOf(e, now, t.event_mode_lead_minutes) !== "past") : [];
-  const running = t ? upcoming.filter((e) => phaseOf(e, now, t.event_mode_lead_minutes) === "active") : [];
+  const upcoming = t ? events.filter((event) => phaseOf(event, now, t.event_mode_lead_minutes) !== "past") : [];
+  const running = t ? upcoming.filter((event) => phaseOf(event, now, t.event_mode_lead_minutes) === "active") : [];
+  const activeLots = lots.filter((lot) => lot.is_active).length;
+
   return (
     <>
       <div className={s.pageHead}>
         <div>
           <h1 className={s.h1}>Halo, {user.username}</h1>
-          <p className={s.lead}>{configure ? "Konfigurasi, Mode Acara, dan analitik parkir fakultas." : "Rekap notifikasi dan waktu respons petugas."}</p>
+          <p className={s.lead}>
+            {configure ? "Ringkasan parkir, acara, dan demo deteksi." : "Rekap notifikasi dan waktu respons petugas."}
+          </p>
         </div>
       </div>
+
       {!monitor && <p className={s.lead}>Laporan berkala untuk peran Anda belum tersedia di dashboard ini.</p>}
+
       <div className={s.tiles}>
         {monitor && (
           <>
             {configure && (
-              <Link href="/admin/analitik" className={s.tile}>
-                <strong>Analitik okupansi</strong>
-                <span>Utilisasi per jam &amp; hari, jam puncak, ketimpangan antarlot</span>
+              <Link href="/admin/prediksi" className={s.tile}>
+                <strong>Prediksi ketersediaan</strong>
+                <span>Perkiraan slot kosong per jam untuk tiap lot</span>
               </Link>
             )}
             <Link href="/admin/pelanggaran" className={s.tile}>
@@ -50,19 +57,11 @@ export default async function AdminHome() {
         )}
         {configure && t && (
           <>
-            <Link href="/admin/prediksi" className={s.tile}>
-              <strong>Prediksi ketersediaan</strong>
-              <span>Perkiraan slot kosong per jam untuk tiap lot</span>
-            </Link>
-            <Link href="/admin/demo" className={s.tile}>
-              <strong>Demo parkir</strong>
-              <span>Putar video kamera dengan kotak slot dan angka langsung</span>
-            </Link>
             <Link href="/admin/acara" className={s.tile}>
               <strong>Mode Acara</strong>
               <span className="num">
                 {running.length > 0
-                  ? `Aktif: ${running.map((e) => e.name).join(", ")}`
+                  ? `Aktif: ${running.map((event) => event.name).join(", ")}`
                   : upcoming.length > 0
                     ? `${upcoming.length} acara akan datang`
                     : "Belum ada acara terjadwal"}
@@ -71,24 +70,49 @@ export default async function AdminHome() {
             <Link href="/admin/lot" className={s.tile}>
               <strong>Lot parkir</strong>
               <span className="num">
-                {lots.filter((l) => l.is_active).length} aktif dari {lots.length} lot
+                {activeLots} aktif dari {lots.length} lot
               </span>
             </Link>
-            <Link href="/admin/ambang" className={s.tile}>
-              <strong>Ambang &amp; parameter</strong>
-              <span className="num">
-                Overlap {t.slot_overlap_threshold} · data basi {t.stale_after_seconds} detik
-              </span>
-            </Link>
-            <Link href="/admin/kalibrasi" className={s.tile}>
-              <strong>Kalibrasi slot</strong>
-              <span className="num">
-                {uncalibrated === 0 ? "Semua blok sudah punya poligon" : `${uncalibrated} dari ${blocks.length} blok belum dikalibrasi`}
-              </span>
+            <Link href="/admin/demo" className={s.tile}>
+              <strong>Demo parkir</strong>
+              <span>Putar video kamera dengan kotak slot dan angka langsung</span>
             </Link>
           </>
         )}
       </div>
+
+      {configure && t && (
+        <section className={s.card} aria-labelledby="status-title">
+          <h2 id="status-title" className={s.h2}>
+            Status sistem
+          </h2>
+          <div className={s.statusGrid}>
+            <div className={s.statusItem}>
+              <span className={s.kpiLabel}>Kalibrasi slot</span>
+              <strong className={s.statusValue}>
+                {uncalibrated === 0 ? "Semua blok siap" : `${uncalibrated} blok belum`}
+              </strong>
+            </div>
+            <div className={s.statusItem}>
+              <span className={s.kpiLabel}>Blok terpantau</span>
+              <strong className={`${s.statusValue} num`}>
+                {calibrated} dari {blocks.length}
+              </strong>
+            </div>
+            <div className={s.statusItem}>
+              <span className={s.kpiLabel}>Ambang overlap</span>
+              <strong className={`${s.statusValue} num`}>{t.slot_overlap_threshold}</strong>
+            </div>
+            <div className={s.statusItem}>
+              <span className={s.kpiLabel}>Data basi</span>
+              <strong className={`${s.statusValue} num`}>{t.stale_after_seconds} detik</strong>
+            </div>
+          </div>
+          <p className={s.hint}>
+            <Link href="/admin/ambang">Ubah ambang</Link> · <Link href="/admin/kalibrasi">Kalibrasi slot</Link>
+          </p>
+        </section>
+      )}
     </>
   );
 }

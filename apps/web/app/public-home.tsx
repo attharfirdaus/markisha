@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConnectionBanner } from "../components/connection-banner";
@@ -114,6 +115,16 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
               ))}
             </div>
           </fieldset>
+
+          <div className={s.demoPromo}>
+            <div>
+              <strong>Cara kerja deteksinya?</strong>
+              <p>Lihat rekaman demo dengan kotak slot dari model ONNX.</p>
+            </div>
+            <Link href="/demo" className={s.demoPromoLink}>
+              Lihat demo
+            </Link>
+          </div>
 
           {allUnavailable && (
             <div className={s.emptyState} role="status">

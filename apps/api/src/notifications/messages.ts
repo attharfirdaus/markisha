@@ -30,8 +30,8 @@ function links(
   const acknowledge = signAction(ctx.secret, notification.id, "ack", ctx.now);
   const resolve = signAction(ctx.secret, notification.id, "resolve", ctx.now);
   return {
-    acknowledge: `${ctx.baseUrl}/api/v1/officer/notifications/${notification.id}/acknowledge?token=${acknowledge.token}`,
-    resolve: `${ctx.baseUrl}/api/v1/officer/notifications/${notification.id}/resolve?token=${resolve.token}`,
+    acknowledge: `${ctx.baseUrl}/officer/notifications/${notification.id}/acknowledge?token=${acknowledge.token}`,
+    resolve: `${ctx.baseUrl}/officer/notifications/${notification.id}/resolve?token=${resolve.token}`,
   };
 }
 

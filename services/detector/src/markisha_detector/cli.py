@@ -111,6 +111,72 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_render_demo(args: argparse.Namespace) -> int:
+    """Render one annotated clip for the public demo page. No API and no live camera."""
+    import cv2
+    import numpy as np
+
+    from markisha_detector.geometry import overlap_ratio
+    from markisha_detector.yolo26 import Yolo26Detector
+
+    cameras = [c for c in demo.load().cameras if c.camera_id == args.camera]
+    if not cameras:
+        print(f"unknown camera: {args.camera}", file=sys.stderr)
+        return 1
+    cam = cameras[0]
+    if not cam.slots_path.exists():
+        print(f"missing calibration: {cam.slots_path}", file=sys.stderr)
+        return 1
+    slots = json.loads(cam.slots_path.read_text(encoding="utf-8"))["slots"]
+    detector = Yolo26Detector(demo.MODEL_PATH)
+    cap = cv2.VideoCapture(str(cam.sample_path))
+    if not cap.isOpened():
+        print(f"cannot open {cam.sample_path}", file=sys.stderr)
+        return 1
+
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    scale = min(1.0, 960 / width)
+    size = (round(width * scale), round(height * scale))
+    output = args.output or demo.SAMPLES_DIR / f"{cam.camera_id}-demo.mp4"
+    writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+    if not writer.isOpened():
+        print(f"cannot write {output}", file=sys.stderr)
+        return 1
+
+    occupied = {slot["id"]: False for slot in slots}
+    frames = 0
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        if frames % max(1, args.stride) == 0:
+            detections = detector.detect(frame)
+            for slot in slots:
+                best = max((overlap_ratio(d.box, slot["polygon"]) for d in detections), default=0.0)
+                occupied[slot["id"]] = best >= args.threshold
+
+        image = frame.copy()
+        for slot in slots:
+            colour = (60, 60, 230) if occupied[slot["id"]] else (80, 200, 80)
+            points = np.array(slot["polygon"], dtype=np.int32)
+            cv2.polylines(image, [points], True, colour, 2)
+            cv2.putText(image, slot["code"], tuple(points[0] + (3, 14)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, colour, 1)
+
+        free = sum(1 for value in occupied.values() if not value)
+        cv2.rectangle(image, (0, 0), (width, 34), (0, 0, 0), -1)
+        cv2.putText(image, "DEMO SIMULASI - BUKAN KAMERA LOKASI NYATA", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        cv2.rectangle(image, (0, height - 34), (width, height), (0, 0, 0), -1)
+        cv2.putText(image, f"{free} slot kosong  |  YOLO26m ONNX", (10, height - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        writer.write(image if scale == 1 else cv2.resize(image, size))
+        frames += 1
+
+    cap.release()
+    writer.release()
+    print(f"ok: {output} ({output.stat().st_size // 1_000_000} MB, {frames / fps:.0f}s)")
+    return 0
+
+
 def push_demo_slots(api, cameras: list[demo.DemoCamera]) -> None:
     """The API is in-memory: every start needs the demo polygons again (PUT /admin/blocks/{id}/slots)."""
     token = api.login(os.environ.get("MARKISHA_ADMIN_USER", "k3l"), os.environ.get("MARKISHA_ADMIN_PASSWORD", "markisha-demo"))
@@ -181,6 +247,13 @@ def main(argv: list[str] | None = None) -> int:
     cmd = sub.add_parser("calibrate", help="Derive demo slot polygons from parked cars into demo/slots/.")
     cmd.add_argument("--camera", action="append", help="Only this camera id (repeatable).")
     cmd.set_defaults(func=cmd_calibrate)
+
+    cmd = sub.add_parser("render-demo", help="Render an annotated demo clip for the public page.")
+    cmd.add_argument("--camera", default="cam-aula-barat-b1", help="Camera id to render.")
+    cmd.add_argument("--output", type=Path, help="Output MP4 path.")
+    cmd.add_argument("--stride", type=int, default=5, help="Run detection every N frames.")
+    cmd.add_argument("--threshold", type=float, default=0.5, help="Slot overlap threshold.")
+    cmd.set_defaults(func=cmd_render_demo)
 
     cmd = sub.add_parser("run", help="Push demo slots, then detect and send observations/violations.")
     cmd.add_argument("--camera", action="append", help="Only this camera id (repeatable).")

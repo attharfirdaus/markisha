@@ -31,8 +31,11 @@ export class TelegramBotAdapter implements TelegramAdapter {
       buttons.push({ text: "Selesai", url: message.action_links.resolve });
     }
 
+    // A single UPT K3L group can receive every alert during the demo. Leave TELEGRAM_CHAT_ID
+    // empty to use each officer's own chat id.
+    const chatId = process.env.TELEGRAM_CHAT_ID?.trim() || message.chat_id;
     const body: Record<string, unknown> = {
-      chat_id: message.chat_id,
+      chat_id: chatId,
       reply_markup: { inline_keyboard: [buttons] },
     };
     const method = message.photo_url ? "sendPhoto" : "sendMessage";
