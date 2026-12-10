@@ -52,7 +52,7 @@ export function DemoPlayer({
           </button>
           <span className={s.hint}>
             {live
-              ? "Kotak hijau berarti slot kosong, merah berarti terisi, oranye berarti mobil di luar marka."
+              ? "Kotak hijau berarti slot kosong, merah berarti terisi, kuning berarti model belum yakin, oranye berarti mobil di luar marka."
               : "Kamera belum mengirim gambar. Pastikan detector berjalan dan klip demo sudah disiapkan."}
           </span>
         </div>

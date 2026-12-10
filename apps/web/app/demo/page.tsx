@@ -57,8 +57,12 @@ export default function DemoPage() {
               Kotak merah menandai slot yang terisi mobil.
             </li>
             <li>
+              <span className={s.swatch} data-tone="uncertain" aria-hidden="true" />
+              Kotak kuning berarti model belum yakin, biasanya karena mobil tertutup atau di tepi gambar.
+            </li>
+            <li>
               <span className={s.swatch} data-tone="count" aria-hidden="true" />
-              Angka di bagian bawah video adalah jumlah slot kosong pada frame itu.
+              Angka di bagian bawah video memisahkan slot kosong yang yakin dan slot yang belum yakin.
             </li>
           </ul>
         </section>

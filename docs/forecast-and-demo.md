@@ -54,20 +54,27 @@ To add a video:
    `podman-compose --profile detector -f deploy/compose.yaml run --rm detector markisha-detector calibrate --camera cam-labtek-5-b1`.
 5. Start the detector profile and open `/admin/demo`. Choose the camera and click **Jalankan demo**.
 
+The auto-calibration in step 4 is a shortcut that derives slots from parked-car boxes. The Aula Barat
+demo uses the painted-bay file `demo/slots/cam-aula-barat-b1.json` instead; draw real bays on the
+Kalibrasi page for a production camera.
+
 The demo page shows the annotated video, the live free count for the lot, and the hourly forecast side
-by side. The detector draws green boxes for empty slots, red boxes for occupied slots, and orange
-boxes for cars parked outside the markings.
+by side. The detector draws green boxes for confidently empty slots, red boxes for occupied slots,
+yellow boxes for slots the model is not sure about, and orange boxes for cars parked outside the
+markings.
 
 ## Public demo page
 
 `/demo` is a public page that plays a 16-second recording annotated by the same ONNX model. It is a
 fixed H.264 asset, not a live camera feed. The page says clearly that it is a simulation. The
-recording uses the Labtek VIII clip, which has 33 calibrated slots, so the free-slot count reflects
-the calibrated area instead of the four-slot Aula Barat clip.
+recording uses the Aula Barat clip with 16 painted-bay polygons. The polygons follow the visible
+parking lines, not parked-car boxes, so empty bays are counted. The demo uses
+`slot_overlap_threshold` 0.3 because a car covers less of a painted bay than of a tight car box.
+Green means confidently empty, red occupied, yellow not sure.
 
 The recording is generated with
-`markisha-detector render-demo --camera cam-labtek-8-b1 --start 10 --end 26`, then transcoded to
-H.264 with ffmpeg. The source clip and model are committed under `services/detector/`.
+`markisha-detector render-demo --camera cam-aula-barat-b1 --start 0 --end 16 --threshold 0.3`, then
+transcoded to H.264 with ffmpeg. The source clip and model are committed under `services/detector/`.
 
 ### Live demo per area
 
@@ -77,11 +84,17 @@ allowlist in `apps/web/lib/demo-cameras.ts`. Every card is labelled as a demo cl
 public page and the campus screens remain camera-free. Remove the demo route or the allowlist before
 connecting production cameras.
 
+The Aula Barat card uses the painted-bay polygons and `tiles: 2` for small far cars. The other demo
+cameras still use the auto-calibration car boxes.
+
 ## Limits
 
 The seasonal baseline assumes the same hour and weekday behave similarly. Events, holidays, rain and
 camera outages are not modeled. The range is a one-standard-deviation band, not a guarantee.
 
 The demo videos are third-party clips. Detection quality depends on the camera angle, lighting and
-how much of the lot is visible. The model file is exported once with `fetch-model` and is not
-committed because it is large and separately licensed.
+how much of the lot is visible. The red car at the bottom edge and the green truck at the right edge
+are partially outside the frame and are not part of the calibrated bays. The other lots' slots are
+still car boxes from the auto-calibration shortcut. Draw real bays on the Kalibrasi page for a
+production camera. The model and demo clips are committed under `services/detector/`; `fetch-model`
+is only for regeneration.

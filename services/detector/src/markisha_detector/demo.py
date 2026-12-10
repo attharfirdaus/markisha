@@ -30,6 +30,7 @@ class DemoCamera:
     source: SourceClip
     violation_zones: list[Polygon] = field(default_factory=list)  # driveways where parking is not allowed
     exclude: list[Polygon] = field(default_factory=list)  # ignored entirely: far lots, overlays, other blocks
+    tiles: int = 1  # split the frame into N x N crops before detection; helps small far cars
 
     @property
     def sample_path(self) -> Path:
@@ -56,6 +57,7 @@ def load(path: Path = CAMERAS_FILE) -> DemoConfig:
             source=SourceClip(**c["source"]),
             violation_zones=c.get("violation_zones", []),
             exclude=c.get("exclude", []),
+            tiles=int(c.get("tiles", 1)),
         )
         for c in raw["cameras"]
     ]

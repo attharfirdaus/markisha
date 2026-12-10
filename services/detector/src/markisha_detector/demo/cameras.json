@@ -31,7 +31,8 @@
       "sample": "aula-barat-b1.mp4",
       "source": { "file": "videoplayback.mp4", "start": 0, "end": 16 },
       "violation_zones": [],
-      "exclude": []
+      "exclude": [],
+      "tiles": 2
     }
   ]
 }

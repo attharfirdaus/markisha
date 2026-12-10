@@ -111,7 +111,9 @@ podman-compose --profile detector -f deploy/compose.yaml run --rm detector \
 To prepare one new video without touching the committed clips, add a camera entry to
 `services/detector/src/markisha_detector/demo/cameras.json`, put the file in
 `deploy/source-clips/`, and pass `--camera <camera-id>` to `prepare-samples` and `calibrate`.
-The demo page lists the camera by the block it is attached to.
+The demo page lists the camera by the block it is attached to. A camera entry can also set `tiles` to
+split the frame into N x N crops before detection; the Aula Barat demo uses `tiles: 2` for small far
+cars.
 
 ## Telegram alerts
 

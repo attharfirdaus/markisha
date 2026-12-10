@@ -40,10 +40,46 @@ class Yolo26Detector:
         self.score_threshold = score_threshold
         self.dedupe_iou = dedupe_iou
 
-    def detect(self, frame: np.ndarray) -> list[Detection]:
+    def detect(self, frame: np.ndarray, tiles: int = 1) -> list[Detection]:
+        """Detect vehicles. `tiles > 1` runs the model on overlapping crops and merges the boxes,
+        which helps small far cars in wide camera views."""
+        if tiles <= 1:
+            return self._detect(frame)
+
+        height, width = frame.shape[:2]
+        overlap = 0.1
+        detections: list[Detection] = []
+        for row in range(tiles):
+            for col in range(tiles):
+                x1 = max(0, int(col * width / tiles - (overlap * width / tiles if col else 0)))
+                y1 = max(0, int(row * height / tiles - (overlap * height / tiles if row else 0)))
+                x2 = min(width, int((col + 1) * width / tiles + (overlap * width / tiles if col < tiles - 1 else 0)))
+                y2 = min(height, int((row + 1) * height / tiles + (overlap * height / tiles if row < tiles - 1 else 0)))
+                crop = frame[y1:y2, x1:x2]
+                if crop.size == 0:
+                    continue
+                for det in self._detect(crop):
+                    detections.append(
+                        Detection(
+                            (det.box[0] + x1, det.box[1] + y1, det.box[2] + x1, det.box[3] + y1),
+                            det.score,
+                            det.label,
+                        )
+                    )
+        return self._nms(detections)
+
+    def _detect(self, frame: np.ndarray) -> list[Detection]:
         img, ratio, pad = letterbox(frame, INPUT_SIZE)
         rows = self.session.run(None, {self.input_name: img[None]})[0][0]
         return decode(rows, ratio, pad, self.score_threshold, self.dedupe_iou)
+
+    def _nms(self, detections: list[Detection]) -> list[Detection]:
+        if not detections:
+            return []
+        boxes = [[d.box[0], d.box[1], d.box[2] - d.box[0], d.box[3] - d.box[1]] for d in detections]
+        scores = [d.score for d in detections]
+        indices = cv2.dnn.NMSBoxes(boxes, scores, self.score_threshold, self.dedupe_iou)
+        return [detections[int(i)] for i in np.array(indices).flatten()]
 
 
 def letterbox(frame: np.ndarray, size: int) -> tuple[np.ndarray, float, tuple[float, float]]:

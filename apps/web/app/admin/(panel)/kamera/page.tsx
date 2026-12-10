@@ -25,7 +25,7 @@ export default async function CameraPage() {
       <div>
         <h1 className={s.h1}>Kamera</h1>
         <p className={s.lead}>
-          Tayangan detector: kotak hijau slot kosong, merah slot terisi, oranye mobil di zona larangan parkir beserta lama berhentinya.
+          Tayangan detector: kotak hijau slot kosong, merah slot terisi, kuning slot yang modelnya belum yakin, oranye mobil di zona larangan parkir beserta lama berhentinya.
           Gambar kamera hanya tampil di sini, tidak di web publik maupun layar.
         </p>
       </div>
