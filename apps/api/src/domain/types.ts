@@ -12,6 +12,7 @@ export type EventMode = components["schemas"]["EventMode"];
 export type EventModeUpdated = components["schemas"]["EventModeUpdated"];
 export type EventPatch = components["schemas"]["EventPatch"];
 export type EventReport = components["schemas"]["EventReport"];
+export type Forecast = components["schemas"]["Forecast"];
 export type Incident = components["schemas"]["Incident"];
 export type IngestAck = components["schemas"]["IngestAck"];
 export type LoginRequest = components["schemas"]["LoginRequest"];

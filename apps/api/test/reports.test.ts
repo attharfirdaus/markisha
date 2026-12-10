@@ -51,7 +51,7 @@ function makeFresh(store: MemoryStore, now: Date): void {
 }
 
 test("prediction uses the historical baseline and validates eta", async () => {
-  const store = new MemoryStore(NOW);
+  const store = new MemoryStore(NOW, { seedHistory: false });
   const { app } = recordingApp({ store });
   const snapshot = store.snapshotForLot("aula-timur", NOW, 120);
   assert.ok(snapshot);
@@ -96,6 +96,24 @@ test("prediction uses the historical baseline and validates eta", async () => {
     url: "/api/v1/public/lots/labtek-404/prediction?eta_minutes=10",
   });
   assert.equal(unknown.statusCode, 404);
+  await app.close();
+});
+
+test("seeded synthetic history gives the baseline predictor a real series", async () => {
+  const store = new MemoryStore(NOW);
+  assert.ok(store.occupancySamples.size >= 4 * 28 * 24);
+  const { app } = recordingApp({ store });
+
+  const res = await app.inject({
+    method: "GET",
+    url: "/api/v1/public/lots/labtek-8/prediction?eta_minutes=10",
+  });
+  assert.equal(res.statusCode, 200);
+  const body = res.json() as { lot_id: string; predicted_free: number; method: string };
+  assert.equal(body.lot_id, "labtek-8");
+  assert.equal(body.method, "baseline");
+  assert.ok(Number.isInteger(body.predicted_free));
+  assert.ok(body.predicted_free >= 0 && body.predicted_free <= 31);
   await app.close();
 });
 

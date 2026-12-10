@@ -71,6 +71,8 @@ def cmd_prepare_samples(args: argparse.Namespace) -> int:
     demo.SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
     failed = 0
     for cam in demo.load().cameras:
+        if args.camera and cam.camera_id not in args.camera:
+            continue
         src = args.src_dir / cam.source.file
         cap = cv2.VideoCapture(str(src))
         if not cap.isOpened():
@@ -173,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cmd = sub.add_parser("prepare-samples", help="Cut the demo clips listed in demo/cameras.json into samples/.")
     cmd.add_argument("--src-dir", type=Path, required=True, help="Folder holding the original downloads.")
+    cmd.add_argument("--camera", action="append", help="Only this camera id (repeatable).")
     cmd.set_defaults(func=cmd_prepare_samples)
 
     cmd = sub.add_parser("calibrate", help="Derive demo slot polygons from parked cars into demo/slots/.")

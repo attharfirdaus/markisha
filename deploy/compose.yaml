@@ -1,15 +1,36 @@
 name: markisha
 
 services:
+  db:
+    image: docker.io/library/postgres:18
+    container_name: markisha-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: markisha
+      POSTGRES_DB: markisha
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+    volumes:
+      - markisha-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U markisha -d markisha"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - markisha
+
   api:
     build:
       context: ..
       dockerfile: deploy/api.Dockerfile
     container_name: markisha-api
     restart: unless-stopped
+    depends_on:
+      - db
     environment:
       PORT: "3001"
       NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set in deploy/.env}
       MARKISHA_AUTH_SECRET: ${MARKISHA_AUTH_SECRET:?set in deploy/.env}
       MARKISHA_ACTION_SECRET: ${MARKISHA_ACTION_SECRET:?set in deploy/.env}
       MARKISHA_INGEST_TOKEN: ${MARKISHA_INGEST_TOKEN:?set in deploy/.env}
@@ -56,10 +77,14 @@ services:
       MARKISHA_ADMIN_USER: ${MARKISHA_ADMIN_USER:-k3l}
       MARKISHA_ADMIN_PASSWORD: ${MARKISHA_ADMIN_PASSWORD:-markisha-demo}
       MARKISHA_STREAM_HOST: 0.0.0.0
+      HOME: /tmp
+      UV_CACHE_DIR: /tmp/uv-cache
+      XDG_CACHE_HOME: /tmp/uv-cache
     volumes:
-      - ./models:/app/services/detector/models
-      - ./samples:/app/services/detector/samples
-      - ./source-clips:/clips:ro
+      - ./models:/app/services/detector/models:Z
+      - ./samples:/app/services/detector/samples:Z
+      - ./source-clips:/clips:ro,Z
+      - ./cache/uv:/tmp/uv-cache:Z
     expose:
       - "8010"
     networks:
@@ -73,11 +98,17 @@ services:
       - tunnel
     depends_on:
       - web
-    command: tunnel --no-autoupdate run
+    user: "0:0"
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro,Z
     networks:
       - markisha
+
+volumes:
+  markisha-db:
 
 networks:
   markisha:

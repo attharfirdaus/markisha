@@ -17,6 +17,11 @@ services/detector/samples/*-calibration.jpg
 deploy/models/*
 deploy/samples/*
 deploy/source-clips/*
+deploy/cache/*
 !deploy/models/.gitkeep
 !deploy/samples/.gitkeep
 !deploy/source-clips/.gitkeep
+!deploy/cache/.gitkeep
+
+# Cloudflare Tunnel origin certificate and credentials stay on the host.
+deploy/cloudflared/

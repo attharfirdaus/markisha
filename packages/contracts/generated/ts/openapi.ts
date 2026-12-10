@@ -73,6 +73,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/lots/{lot_id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast free slots per hour
+         * @description Hourly forecast for one Jakarta calendar day (F-12, L3). The seasonal baseline uses the same hour and weekday over the review period. `free_low` and `free_high` are the one-standard-deviation band.
+         */
+        get: operations["getLotForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/events": {
         parameters: {
             query?: never;
@@ -1378,6 +1398,68 @@ export interface components {
                 median_ack_seconds: number | null;
             };
             vehicles_entered_after_full: number | null;
+        };
+        /**
+         * Forecast
+         * @description Hourly free-slot forecast for one lot and one Jakarta calendar day (F-12, L3). The seasonal baseline uses the same hour and weekday over the review period. `free_low` and `free_high` are the one-standard-deviation band.
+         * @example {
+         *       "lot_id": "labtek-8",
+         *       "date": "2026-12-10",
+         *       "generated_at": "2026-12-10T04:00:00Z",
+         *       "method": "seasonal_baseline",
+         *       "points": [
+         *         {
+         *           "at": "2026-12-10T02:00:00Z",
+         *           "predicted_free": 4,
+         *           "predicted_occupied": 27,
+         *           "predicted_occupancy_pct": 87.1,
+         *           "free_low": 2,
+         *           "free_high": 7,
+         *           "sample_count": 4
+         *         },
+         *         {
+         *           "at": "2026-12-10T07:00:00Z",
+         *           "predicted_free": 9,
+         *           "predicted_occupied": 22,
+         *           "predicted_occupancy_pct": 71,
+         *           "free_low": 6,
+         *           "free_high": 12,
+         *           "sample_count": 4
+         *         },
+         *         {
+         *           "at": "2026-12-10T11:00:00Z",
+         *           "predicted_free": 18,
+         *           "predicted_occupied": 13,
+         *           "predicted_occupancy_pct": 41.9,
+         *           "free_low": 14,
+         *           "free_high": 21,
+         *           "sample_count": 4
+         *         }
+         *       ]
+         *     }
+         */
+        Forecast: {
+            lot_id: components["schemas"]["LotId"];
+            /**
+             * Format: date
+             * @description Jakarta calendar date (YYYY-MM-DD).
+             */
+            date: string;
+            generated_at: components["schemas"]["Timestamp"];
+            /**
+             * @description `seasonal_baseline` uses historical occupancy; `current` falls back to the current free count when history is too short.
+             * @enum {string}
+             */
+            method: "seasonal_baseline" | "current";
+            points: {
+                at: components["schemas"]["Timestamp"];
+                predicted_free: number;
+                predicted_occupied: number;
+                predicted_occupancy_pct: number;
+                free_low: number;
+                free_high: number;
+                sample_count: number;
+            }[];
         };
         /**
          * ImbalanceReport
@@ -2807,6 +2889,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Prediction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getLotForecast: {
+        parameters: {
+            query?: {
+                /** @description Jakarta calendar date (YYYY-MM-DD). Defaults to today. Allowed from today to 7 days ahead. */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                lot_id: components["parameters"]["LotIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hourly forecast. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
                 };
             };
             400: components["responses"]["BadRequest"];

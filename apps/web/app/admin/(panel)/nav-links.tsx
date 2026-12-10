@@ -9,12 +9,14 @@ import s from "../admin.module.css";
 const LINKS: { href: string; label: string; roles: Role[] | null }[] = [
   { href: "/admin", label: "Ringkasan", roles: null },
   { href: "/admin/analitik", label: "Analitik", roles: ["upt_k3l", "head_security"] },
+  { href: "/admin/prediksi", label: "Prediksi", roles: ["upt_k3l"] },
   { href: "/admin/pelanggaran", label: "Pelanggaran", roles: ["upt_k3l", "head_security"] },
   { href: "/admin/acara", label: "Acara", roles: ["upt_k3l"] },
   { href: "/admin/lot", label: "Lot", roles: ["upt_k3l"] },
   { href: "/admin/ambang", label: "Ambang", roles: ["upt_k3l"] },
   { href: "/admin/kalibrasi", label: "Kalibrasi slot", roles: ["upt_k3l"] },
   { href: "/admin/kamera", label: "Kamera", roles: ["upt_k3l", "system_admin"] },
+  { href: "/admin/demo", label: "Demo", roles: ["upt_k3l"] },
 ];
 
 export function NavLinks({ roles }: { roles: Role[] }) {

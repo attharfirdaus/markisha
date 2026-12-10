@@ -14,23 +14,20 @@ only `127.0.0.1:3100` on the host and uses `3000`, `3001`, and `8010` inside its
 ## Configure
 
 ```bash
-cp deploy/.env.example deploy/.env
-chmod 600 deploy/.env
+./deploy/init-env.sh
 ```
 
-Fill the three secrets.
-
-```bash
-openssl rand -hex 32
-```
+The script writes `deploy/.env` with generated secrets and a matching local Postgres password and
+`DATABASE_URL`. It refuses to overwrite an existing file. To rotate secrets later, edit the file
+manually and keep the password inside `DATABASE_URL` equal to `POSTGRES_PASSWORD`.
 
 Keep `MARKISHA_ADMIN_PASSWORD=markisha-demo` unless you also change the demo user seed in
 `apps/api/src/store/memory.ts`. The API currently has no user-management endpoint.
 
-## Start the API and web
+## Start the API, web and database
 
 ```bash
-podman-compose -f deploy/compose.yaml up -d --build api web
+podman-compose -f deploy/compose.yaml up -d --build db api web
 ```
 
 Check the web from the server.
@@ -49,6 +46,21 @@ ssh -L 3100:127.0.0.1:3100 ahmad@webos.tail8ef8ed.ts.net
 Then open `http://localhost:3100`. Set `MARKISHA_COOKIE_SECURE=0` in `deploy/.env` for this HTTP
 test, and set it back to `1` when the site is behind HTTPS. Restart the web after changing it.
 
+## Database
+
+The compose includes `markisha-db` (Postgres 18) and a named volume `markisha-db`. The API applies
+`apps/api/db/schema.sql` on first start and seeds the demo lots. Later starts load the data, so lots,
+events, incidents, thresholds and reports survive API restarts. Violation photos stay in memory only.
+
+To use Supabase instead, set `DATABASE_URL` to the Session pooler URI with
+`sslmode=verify-full&sslrootcert=certs/supabase-ca.crt`, then stop the local database.
+
+```bash
+podman-compose -f deploy/compose.yaml stop db
+```
+
+The API accepts any Postgres 15+. The web and screens never talk to the database directly.
+
 ## Fetch the detector model
 
 ```bash
@@ -57,8 +69,12 @@ podman-compose --profile detector -f deploy/compose.yaml run --rm detector \
 ```
 
 This exports YOLO26m to `deploy/models/yolo26m.onnx`. It downloads PyTorch and Ultralytics in a
-throwaway uv environment, so the first run can take several minutes and a few gigabytes. The ONNX
-file is what the detector uses at runtime.
+throwaway uv environment, so the first run downloads several gigabytes and can take 30 minutes or
+more. The ONNX file is what the detector uses at runtime.
+
+On a rootless Podman host the container runs as root, which maps to your host user. Do not set
+`user: 1000:1000`; that maps to a subuid and cannot write the bind mounts. The compose adds `:Z` to
+the model, sample and clip mounts for SELinux.
 
 ## Prepare the demo clips
 
@@ -83,27 +99,63 @@ The samples land in `deploy/samples/`. Start the detector only after the model a
 podman-compose --profile detector -f deploy/compose.yaml up -d detector
 ```
 
+To prepare one video without the default clips, add a camera entry to
+`services/detector/src/markisha_detector/demo/cameras.json`, put the file in
+`deploy/source-clips/`, and pass `--camera <camera-id>` to `prepare-samples` and `calibrate`.
+The demo page lists the camera by the block it is attached to.
+
 The detector pushes the committed demo slot polygons to the API on every start, then posts
 observations and violations. The CCTV overlay is available at `/admin/kamera` after logging in as
 `k3l` or `admin`.
 
 ## Cloudflare Tunnel
 
-Create a tunnel named `markisha` in Cloudflare Zero Trust, add the public hostname
-`markisha.hiiamanop.my.id` with the service `http://markisha-web:3000`, and copy the tunnel token into
-`deploy/.env` as `CLOUDFLARE_TUNNEL_TOKEN`. Then start the tunnel profile.
+The tunnel is created once with `cloudflared tunnel login`, which prints a one-time URL. Open it in
+the browser where the zone owner is signed in, choose `hiiamanop.my.id`, and authorize. The origin
+certificate and tunnel credentials stay in `deploy/cloudflared/`, which is gitignored.
+
+```bash
+podman run --rm --user 0 -e HOME=/config \
+  -v "$PWD/deploy/cloudflared:/config:Z" docker.io/cloudflare/cloudflared:latest tunnel login
+podman run --rm --user 0 -e HOME=/config \
+  -v "$PWD/deploy/cloudflared:/config:Z" docker.io/cloudflare/cloudflared:latest \
+  tunnel create markisha
+podman run --rm --user 0 -e HOME=/config \
+  -v "$PWD/deploy/cloudflared:/config:Z" docker.io/cloudflare/cloudflared:latest \
+  tunnel route dns markisha markisha.hiiamanop.my.id
+```
+
+Write `deploy/cloudflared/config.yml` with the tunnel UUID from the create output.
+
+```yaml
+tunnel: <uuid>
+credentials-file: /etc/cloudflared/.cloudflared/<uuid>.json
+ingress:
+  - hostname: markisha.hiiamanop.my.id
+    service: http://markisha-web:3000
+  - service: http_status:404
+```
+
+Then start the tunnel profile.
 
 ```bash
 podman-compose --profile tunnel -f deploy/compose.yaml up -d tunnel
 curl -I https://markisha.hiiamanop.my.id
 ```
 
-The token is a secret. Keep `deploy/.env` at mode `600` and do not commit it.
+The tunnel container runs as root because the image's default user is 65532 and the credentials are
+mode 600. The mount is read-only and relabelled with `:Z`.
+
+If you create the tunnel from the Cloudflare dashboard instead, put its token in `deploy/.env` as
+`CLOUDFLARE_TUNNEL_TOKEN`. The token is a secret. Keep `deploy/.env` at mode `600` and do not commit
+it.
 
 ## Notes
 
-- The API uses the in-memory repository. Restarting `markisha-api` resets lots, events, incidents,
-  and reports. The detector re-pushes demo slots on start.
+- The API uses the Postgres service in this compose. Restarting `markisha-api` keeps the data.
+  Violation photos are the exception because they stay in memory.
+- `DATABASE_URL` is required when `NODE_ENV=production`; the compose provides it. An empty
+  `DATABASE_URL` would fall back to the in-memory demo store only outside production.
 - The demo dashboard password is `markisha-demo`. This is acceptable for a coursework demo on a
   private hostname, not for a production deployment.
 - The web verifies the dashboard JWT for the camera proxy, so the API and web must share

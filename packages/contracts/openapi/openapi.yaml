@@ -107,6 +107,29 @@ paths:
               schema: { $ref: "#/components/schemas/Prediction" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /public/lots/{lot_id}/forecast:
+    get:
+      tags: [public]
+      operationId: getLotForecast
+      summary: Forecast free slots per hour
+      description: Hourly forecast for one Jakarta calendar day (F-12, L3). The seasonal baseline uses the same hour and weekday over the review period. `free_low` and `free_high` are the one-standard-deviation band.
+      security: []
+      x-phase: later
+      parameters:
+        - $ref: "#/components/parameters/LotIdPath"
+        - name: date
+          in: query
+          required: false
+          description: Jakarta calendar date (YYYY-MM-DD). Defaults to today. Allowed from today to 7 days ahead.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Hourly forecast.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Forecast" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /public/events:
     get:
       tags: [public]
@@ -1332,6 +1355,7 @@ components:
     EventMode: { $ref: "../schemas/domain/event-mode.schema.json" }
     EventPatch: { $ref: "../schemas/domain/event-patch.schema.json" }
     EventReport: { $ref: "../schemas/domain/event-report.schema.json" }
+    Forecast: { $ref: "../schemas/domain/forecast.schema.json" }
     ImbalanceReport: { $ref: "../schemas/domain/imbalance-report.schema.json" }
     Incident: { $ref: "../schemas/domain/incident.schema.json" }
     IncidentList: { $ref: "../schemas/domain/incident-list.schema.json" }

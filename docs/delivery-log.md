@@ -28,6 +28,9 @@ YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
 
 | Ticket | Scope | Pull request | State | Remaining |
 |---|---|---|---|---|
+| SCRUM-21 | Hourly seasonal forecast, 28-day synthetic history and forecast chart | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review; real camera history will replace the synthetic series |
+| SCRUM-18 | Demo page with the annotated detector stream, live count and forecast side panel | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | ONNX model export and the demo clip; verify the overlay on the supplied video |
+| — | Self-hosted Postgres deployment, Cloudflare Tunnel and rootless Podman detector fix | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review |
 | SCRUM-18 | CV-04 dashboard CCTV, MJPEG stream and demo camera playback landed | [#7](https://github.com/attharfirdaus/markisha/pull/7) | In progress | Explicit G1/G2 simulation and the low-confidence block marker for G2 |
 | SCRUM-19 | CV-TEST has 17 detector unit tests | [#7](https://github.com/attharfirdaus/markisha/pull/7) | To Do | U1/U2/G4 accuracy and occlusion evaluation, F1 per slot against the 0.80 target |
 
@@ -35,6 +38,8 @@ YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
 
 | Pull request | Scope | State |
 |---|---|---|
+| [#10](https://github.com/attharfirdaus/markisha/pull/10) | Podman deployment on `webos` with API, web and Postgres | Merged |
+| [#9](https://github.com/attharfirdaus/markisha/pull/9) | Supabase persistence integration from `atthar-branch` | Merged |
 | [#1](https://github.com/attharfirdaus/markisha/pull/1) | Core parking API, status rules, Telegram notifications | Merged |
 | [#2](https://github.com/attharfirdaus/markisha/pull/2) | Public web, kiosk display, admin lot and calibration baseline | Merged |
 | [#3](https://github.com/attharfirdaus/markisha/pull/3) | Admin auth, config and threshold endpoints | Merged |
