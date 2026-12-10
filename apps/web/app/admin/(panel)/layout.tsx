@@ -1,37 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "../../../lib/admin/auth";
-import { logout } from "../actions";
-import s from "../admin.module.css";
 import { ROLE_LABEL } from "../ui";
-import { NavLinks } from "./nav-links";
+import { AdminShell } from "./admin-shell";
 
 export const metadata: Metadata = { title: { template: "%s · Dashboard Markisha", default: "Dashboard Markisha" }, robots: { index: false } };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();
   return (
-    <div className={s.shell}>
-      <header className={s.topbar}>
-        <Link href="/admin" className={s.brand}>
-          <span className={s.logo} aria-hidden="true">
-            M
-          </span>
-          Dashboard
-        </Link>
-        <NavLinks roles={user.roles} />
-        <div className={s.who}>
-          <span>
-            <strong>{user.username}</strong> · {user.roles.map((r) => ROLE_LABEL[r]).join(", ")}
-          </span>
-          <form action={logout}>
-            <button type="submit" className={`${s.btnGhost} ${s.btnSmall}`}>
-              Keluar
-            </button>
-          </form>
-        </div>
-      </header>
-      <main className={s.content}>{children}</main>
-    </div>
+    <AdminShell
+      user={{
+        username: user.username,
+        roles: user.roles,
+        roleLabel: user.roles.map((role) => ROLE_LABEL[role]).join(", "),
+      }}
+    >
+      {children}
+    </AdminShell>
   );
 }
