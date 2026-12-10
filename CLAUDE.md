@@ -30,7 +30,7 @@ video/kamera → services/detector (Python, YOLO26m ONNX) → apps/api (Fastify,
 | `demo.py`, `demo/cameras.json` | Klip mana diputar sebagai kamera blok mana, zona pelanggaran, area yang dikecualikan |
 | `cli.py` | `fetch-model`, `prepare-samples`, `calibrate`, `run`, `validate-sample` |
 
-Model dan klip tidak di-commit (`models/`, `samples/` ada di `.gitignore`).
+Model `models/yolo26m.onnx` (AGPL-3.0) dan klip demo `samples/*.mp4` ikut di-commit, jadi detector langsung bisa dijalankan setelah clone.
 
 ## Perintah
 
@@ -39,7 +39,7 @@ pnpm install
 cd services/detector && uv sync && uv run pytest -q
 ```
 
-Sekali saja (model ±78 MB dan klip demo dari folder unduhan, nama file ada di `demo/cameras.json`):
+Hanya bila model atau klip demo perlu dibuat ulang (nama file klip ada di `demo/cameras.json`):
 
 ```bash
 cd services/detector

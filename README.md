@@ -55,8 +55,8 @@ Run from the repository root.
 | `pnpm --filter web build` | Next.js production build |
 | `pnpm --filter web dev` | Next.js dev server |
 | `uv run pytest` (in `services/detector`) | Detector test |
-| `uv run markisha-detector fetch-model` (in `services/detector`) | Exports YOLO26m (NMS-free head) to ONNX in `models/` via a throwaway `uv tool` env (gitignored) |
-| `uv run markisha-detector prepare-samples --src-dir <dir>` | Cuts the demo clips named in `demo/cameras.json` into `samples/` (gitignored) |
+| `uv run markisha-detector fetch-model` (in `services/detector`) | Exports YOLO26m (NMS-free head) to ONNX in `models/` via a throwaway `uv tool` env (the exported model is committed) |
+| `uv run markisha-detector prepare-samples --src-dir <dir>` | Cuts the demo clips named in `demo/cameras.json` into `samples/` (the cut clips are committed) |
 | `uv run markisha-detector calibrate` | Derives demo slot polygons from parked cars into `demo/slots/` |
 | `uv run markisha-detector run` | Pushes demo slots, detects, sends observations and violations; CCTV stream on 127.0.0.1:8010 |
 | `uv run markisha-detector validate-sample` (in `services/detector`) | Loads the sample `SlotObservationBatch` through the generated model |

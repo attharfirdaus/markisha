@@ -11,9 +11,8 @@ __pycache__/
 !.env.example
 .DS_Store
 
-# Detector model and demo clips are large and licensed separately; fetched/prepared locally.
-services/detector/models/
-services/detector/samples/
+# Detector demo clips and model are committed (ADR 0003); only calibration previews stay local.
+services/detector/samples/*-calibration.jpg
 
 deploy/models/*
 deploy/samples/*
