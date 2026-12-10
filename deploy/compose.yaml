@@ -37,6 +37,7 @@ services:
       MARKISHA_DEMO_AUTH: "1"
       MARKISHA_PUBLIC_BASE_URL: ${MARKISHA_PUBLIC_BASE_URL:-https://markisha.hiiamanop.my.id}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     expose:
       - "3001"
     networks:
