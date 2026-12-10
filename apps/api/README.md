@@ -70,6 +70,10 @@ Business rules run against an in-process working set (`src/store/memory.ts`).
   table back. Each change is written to Postgres right after it happens, one table group per statement,
   with retries; `SIGINT`/`SIGTERM` flush pending writes before exit.
 
+The demo seed also writes `review_period_days` of hourly synthetic occupancy per lot
+(`src/domain/history.ts`). This gives the baseline predictor and analytics a realistic Jakarta
+weekday curve before real camera history exists. It is deterministic demo data, not a model.
+
 Limits of this design: run **one** API instance per database (the process holds the working set);
 after a restart only the last 92 days of `occupancy_history` are loaded into memory; violation photos
 stay in memory only (RB-09), so open notifications lose their photo on restart.

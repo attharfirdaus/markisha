@@ -32,6 +32,8 @@ import type {
 } from "../domain/types.ts";
 import { computeBlockSnapshot, computeLotSnapshot } from "../domain/snapshot.ts";
 import { eventModeEntry, eventPhase } from "../domain/events.ts";
+import { syntheticOccupancyPct } from "../domain/history.ts";
+import { statusForPct } from "../domain/status.ts";
 import { latestWire, toWire } from "../domain/time.ts";
 import { DEFAULT_THRESHOLDS } from "../domain/thresholds.ts";
 import { hashPassword, newSalt, verifyPassword } from "../lib/password.ts";
@@ -152,8 +154,14 @@ export class MemoryStore {
    */
   onChange?: (table: Table, key: string, row?: unknown) => void;
 
-  constructor(now: Date = new Date(), options: { demoUsers?: boolean; seed?: boolean } = {}) {
+  private readonly seedHistory: boolean;
+
+  constructor(
+    now: Date = new Date(),
+    options: { demoUsers?: boolean; seed?: boolean; seedHistory?: boolean } = {},
+  ) {
     this.thresholds = { ...DEFAULT_THRESHOLDS };
+    this.seedHistory = options.seedHistory ?? true;
     const demoUsers =
       options.demoUsers ??
       (process.env.NODE_ENV !== "production" || process.env.MARKISHA_DEMO_AUTH === "1");
@@ -290,6 +298,8 @@ export class MemoryStore {
       endsAt: toWire(new Date(now.getTime() + 8 * 60 * 60 * 1000)),
     });
 
+    if (this.seedHistory) this.seedOccupancyHistory(now);
+
     for (const lot of this.lots.values()) {
       const snapshot = this.snapshotForLot(lot.id, now, this.thresholds.stale_after_seconds);
       if (snapshot) this.recordOccupancy(snapshot, toWire(now));
@@ -300,6 +310,36 @@ export class MemoryStore {
       this.addDashboardUser("satpam", "Kepala Satpam", ["head_security"]);
       this.addDashboardUser("pimpinan", "Pimpinan", ["leadership"]);
       this.addDashboardUser("admin", "Admin Sistem", ["system_admin"]);
+    }
+  }
+
+  private seedOccupancyHistory(now: Date): void {
+    const samples = this.thresholds.review_period_days * 24;
+    for (const lot of this.lots.values()) {
+      const total = this.configuredSlotCount(lot.id);
+      if (total === 0) continue;
+      for (let offset = samples; offset >= 1; offset -= 1) {
+        const at = new Date(now.getTime() - offset * 3_600_000);
+        const occupancyPct = syntheticOccupancyPct(lot.id, lot.kind, at.getTime());
+        const occupied = Math.round((total * occupancyPct) / 100);
+        this.recordOccupancy(
+          {
+            lot_id: lot.id,
+            name: lot.name,
+            kind: lot.kind,
+            total_slots: total,
+            occupied,
+            free: total - occupied,
+            occupancy_pct: occupancyPct,
+            status: statusForPct(occupancyPct),
+            updated_at: toWire(at),
+            is_stale: false,
+            is_partial: false,
+            blocks: [],
+          },
+          toWire(at),
+        );
+      }
     }
   }
 
