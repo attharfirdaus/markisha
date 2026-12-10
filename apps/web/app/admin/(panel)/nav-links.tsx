@@ -29,6 +29,9 @@ export function NavLinks({ roles }: { roles: Role[] }) {
           </Link>
         );
       })}
+      <a href="/" target="_blank" rel="noreferrer" className={s.navLink}>
+        Lihat web publik
+      </a>
     </nav>
   );
 }
