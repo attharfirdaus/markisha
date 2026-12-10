@@ -69,8 +69,12 @@ podman-compose --profile detector -f deploy/compose.yaml run --rm detector \
 ```
 
 This exports YOLO26m to `deploy/models/yolo26m.onnx`. It downloads PyTorch and Ultralytics in a
-throwaway uv environment, so the first run can take several minutes and a few gigabytes. The ONNX
-file is what the detector uses at runtime.
+throwaway uv environment, so the first run downloads several gigabytes and can take 30 minutes or
+more. The ONNX file is what the detector uses at runtime.
+
+On a rootless Podman host the container runs as root, which maps to your host user. Do not set
+`user: 1000:1000`; that maps to a subuid and cannot write the bind mounts. The compose adds `:Z` to
+the model, sample and clip mounts for SELinux.
 
 ## Prepare the demo clips
 
@@ -101,16 +105,45 @@ observations and violations. The CCTV overlay is available at `/admin/kamera` af
 
 ## Cloudflare Tunnel
 
-Create a tunnel named `markisha` in Cloudflare Zero Trust, add the public hostname
-`markisha.hiiamanop.my.id` with the service `http://markisha-web:3000`, and copy the tunnel token into
-`deploy/.env` as `CLOUDFLARE_TUNNEL_TOKEN`. Then start the tunnel profile.
+The tunnel is created once with `cloudflared tunnel login`, which prints a one-time URL. Open it in
+the browser where the zone owner is signed in, choose `hiiamanop.my.id`, and authorize. The origin
+certificate and tunnel credentials stay in `deploy/cloudflared/`, which is gitignored.
+
+```bash
+podman run --rm --user 0 -e HOME=/config \
+  -v "$PWD/deploy/cloudflared:/config:Z" docker.io/cloudflare/cloudflared:latest tunnel login
+podman run --rm --user 0 -e HOME=/config \
+  -v "$PWD/deploy/cloudflared:/config:Z" docker.io/cloudflare/cloudflared:latest \
+  tunnel create markisha
+podman run --rm --user 0 -e HOME=/config \
+  -v "$PWD/deploy/cloudflared:/config:Z" docker.io/cloudflare/cloudflared:latest \
+  tunnel route dns markisha markisha.hiiamanop.my.id
+```
+
+Write `deploy/cloudflared/config.yml` with the tunnel UUID from the create output.
+
+```yaml
+tunnel: <uuid>
+credentials-file: /etc/cloudflared/.cloudflared/<uuid>.json
+ingress:
+  - hostname: markisha.hiiamanop.my.id
+    service: http://markisha-web:3000
+  - service: http_status:404
+```
+
+Then start the tunnel profile.
 
 ```bash
 podman-compose --profile tunnel -f deploy/compose.yaml up -d tunnel
 curl -I https://markisha.hiiamanop.my.id
 ```
 
-The token is a secret. Keep `deploy/.env` at mode `600` and do not commit it.
+The tunnel container runs as root because the image's default user is 65532 and the credentials are
+mode 600. The mount is read-only and relabelled with `:Z`.
+
+If you create the tunnel from the Cloudflare dashboard instead, put its token in `deploy/.env` as
+`CLOUDFLARE_TUNNEL_TOKEN`. The token is a secret. Keep `deploy/.env` at mode `600` and do not commit
+it.
 
 ## Notes
 

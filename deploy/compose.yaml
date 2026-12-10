@@ -71,7 +71,6 @@ services:
       - detector
     depends_on:
       - api
-    user: "1000:1000"
     environment:
       MARKISHA_API_BASE_URL: http://markisha-api:3001/api/v1
       MARKISHA_INGEST_TOKEN: ${MARKISHA_INGEST_TOKEN:?set in deploy/.env}
@@ -82,9 +81,10 @@ services:
       UV_CACHE_DIR: /tmp/uv-cache
       XDG_CACHE_HOME: /tmp/uv-cache
     volumes:
-      - ./models:/app/services/detector/models
-      - ./samples:/app/services/detector/samples
-      - ./source-clips:/clips:ro
+      - ./models:/app/services/detector/models:Z
+      - ./samples:/app/services/detector/samples:Z
+      - ./source-clips:/clips:ro,Z
+      - ./cache/uv:/tmp/uv-cache:Z
     expose:
       - "8010"
     networks:
@@ -98,9 +98,12 @@ services:
       - tunnel
     depends_on:
       - web
-    command: tunnel --no-autoupdate run
+    user: "0:0"
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro,Z
     networks:
       - markisha
 
