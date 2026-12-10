@@ -1,6 +1,6 @@
 FROM node:26-bookworm-slim AS build
 
-RUN corepack enable && corepack prepare pnpm@12.26.0 --activate
+RUN npm install -g pnpm@12.26.0
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

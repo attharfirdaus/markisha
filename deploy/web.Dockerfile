@@ -1,6 +1,6 @@
 FROM node:26-bookworm-slim AS build
 
-RUN corepack enable && corepack prepare pnpm@12.26.0 --activate
+RUN npm install -g pnpm@12.26.0
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -17,7 +17,6 @@ RUN pnpm --filter @markisha/web build
 
 FROM node:26-bookworm-slim AS runtime
 
-RUN corepack enable && corepack prepare pnpm@12.26.0 --activate
 WORKDIR /app
 COPY --from=build /app /app
 WORKDIR /app/apps/web
@@ -25,4 +24,4 @@ WORKDIR /app/apps/web
 ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD ["pnpm", "start"]
+CMD ["./node_modules/.bin/next", "start"]
