@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../deps.ts";
-import type { LotSnapshot, Prediction } from "../domain/types.ts";
-import { baselinePrediction } from "../domain/reports.ts";
+import type { Forecast, LotSnapshot, Prediction } from "../domain/types.ts";
+import { addDays, isCalendarDate, seasonalForecast } from "../domain/forecast.ts";
+import { baselinePrediction, jakartaDate } from "../domain/reports.ts";
 import { toWire } from "../domain/time.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../lib/pagination.ts";
 import { sendProblem } from "../lib/problem.ts";
@@ -121,6 +122,81 @@ export function registerPublicRoutes(app: FastifyInstance, deps: Deps): void {
         predicted_free: prediction.predictedFree,
         method: prediction.method,
         generated_at: toWire(now),
+      };
+      return body;
+    },
+  );
+
+  app.get<{ Params: { lot_id: string }; Querystring: { date?: string } }>(
+    `${BASE}/public/lots/:lot_id/forecast`,
+    async (request, reply) => {
+      const lot = deps.store.lot(request.params.lot_id);
+      if (!lot || !lot.isActive) {
+        return sendProblem(
+          reply,
+          request,
+          404,
+          "Not Found",
+          `Lot '${request.params.lot_id}' does not exist.`,
+        );
+      }
+
+      const now = deps.now();
+      const today = jakartaDate(now.getTime());
+      const date = request.query.date ?? today;
+      const lastDate = addDays(today, 7);
+      if (!isCalendarDate(date)) {
+        return sendProblem(
+          reply,
+          request,
+          400,
+          "Bad Request",
+          "Query parameter 'date' must be a valid calendar date (YYYY-MM-DD).",
+        );
+      }
+      if (date < today || date > lastDate) {
+        return sendProblem(
+          reply,
+          request,
+          400,
+          "Bad Request",
+          `Query parameter 'date' must be between ${today} and ${lastDate}.`,
+        );
+      }
+
+      const snapshot = deps.store.snapshotForLot(
+        lot.id,
+        now,
+        deps.thresholds.stale_after_seconds,
+      );
+      const samples = deps.store.samplesForLot(
+        lot.id,
+        now.getTime() - deps.thresholds.review_period_days * DAY_MS,
+        now.getTime() + 1,
+      );
+      const result = seasonalForecast({
+        samples,
+        date,
+        nowMs: now.getTime(),
+        reviewPeriodDays: deps.thresholds.review_period_days,
+        totalSlots: deps.store.configuredSlotCount(lot.id) || snapshot?.total_slots || 0,
+        currentFree: snapshot?.free ?? 0,
+      });
+
+      const body: Forecast = {
+        lot_id: lot.id,
+        date,
+        generated_at: toWire(now),
+        method: result.method,
+        points: result.points.map((point) => ({
+          at: point.at,
+          predicted_free: point.predictedFree,
+          predicted_occupied: point.predictedOccupied,
+          predicted_occupancy_pct: point.predictedOccupancyPct,
+          free_low: point.freeLow,
+          free_high: point.freeHigh,
+          sample_count: point.sampleCount,
+        })),
       };
       return body;
     },

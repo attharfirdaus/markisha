@@ -12,6 +12,7 @@ Fastify + TypeScript, running directly on Node 26 (type stripping). It implement
 | GET | `/api/v1/public/lots` | cursor pagination (`cursor`, `limit`) |
 | GET | `/api/v1/public/lots/{lot_id}` | partial/stale per block |
 | GET | `/api/v1/public/lots/{lot_id}/prediction` | baseline L3 prediction, `eta_minutes` 5–15 |
+| GET | `/api/v1/public/lots/{lot_id}/forecast` | hourly seasonal forecast for a Jakarta date, today to +7 |
 | GET | `/api/v1/public/events` | public event calendar |
 | GET | `/api/v1/public/event-mode` | announced/active events; alternatives sorted by free slots |
 | GET | `/api/v1/public/displays/{display_id}` | screen payload |
@@ -56,6 +57,10 @@ Business rules are enforced in `src/domain/snapshot.ts` and `src/store/memory.ts
   officers, at most once per pocket per `event_warning_cooldown_minutes`.
 - F-12 prediction uses the historical baseline for the same Jakarta hour and weekday over
   `review_period_days`, falling back to current free slots until history exists.
+- F-12 hourly forecast (`src/domain/forecast.ts`) averages the same Jakarta hour and weekday over
+  the review window, falls back to the same hour when a weekday has fewer than two samples, and
+  reports the one-standard-deviation band as `free_low`/`free_high`. Without history it returns the
+  current free count with `method: current`.
 - F-11 reports are computed from `occupancy_history`, incidents and notification acknowledgements;
   `vehicles_entered_after_full` stays null until a gate-log source exists (OQ-7).
 
@@ -71,8 +76,9 @@ Business rules run against an in-process working set (`src/store/memory.ts`).
   with retries; `SIGINT`/`SIGTERM` flush pending writes before exit.
 
 The demo seed also writes `review_period_days` of hourly synthetic occupancy per lot
-(`src/domain/history.ts`). This gives the baseline predictor and analytics a realistic Jakarta
-weekday curve before real camera history exists. It is deterministic demo data, not a model.
+(`src/domain/history.ts`). This gives the baseline predictor, the hourly forecast and analytics a
+realistic Jakarta weekday curve before real camera history exists. It is deterministic demo data,
+not a model.
 
 Limits of this design: run **one** API instance per database (the process holds the working set);
 after a restart only the last 92 days of `occupancy_history` are loaded into memory; violation photos

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markisha.local/contracts/schemas/domain/forecast.schema.json",
+  "title": "Forecast",
+  "description": "Hourly free-slot forecast for one lot and one Jakarta calendar day (F-12, L3). The seasonal baseline uses the same hour and weekday over the review period. `free_low` and `free_high` are the one-standard-deviation band.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lot_id",
+    "date",
+    "generated_at",
+    "method",
+    "points"
+  ],
+  "properties": {
+    "lot_id": {
+      "$ref": "../common/lot-id.schema.json"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Jakarta calendar date (YYYY-MM-DD)."
+    },
+    "generated_at": {
+      "$ref": "../common/timestamp.schema.json"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "seasonal_baseline",
+        "current"
+      ],
+      "description": "`seasonal_baseline` uses historical occupancy; `current` falls back to the current free count when history is too short."
+    },
+    "points": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "predicted_free",
+          "predicted_occupied",
+          "predicted_occupancy_pct",
+          "free_low",
+          "free_high",
+          "sample_count"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "../common/timestamp.schema.json"
+          },
+          "predicted_free": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "predicted_occupied": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "predicted_occupancy_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "free_low": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "free_high": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sample_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "lot_id": "labtek-8",
+      "date": "2026-12-10",
+      "generated_at": "2026-12-10T04:00:00Z",
+      "method": "seasonal_baseline",
+      "points": [
+        {
+          "at": "2026-12-10T02:00:00Z",
+          "predicted_free": 4,
+          "predicted_occupied": 27,
+          "predicted_occupancy_pct": 87.1,
+          "free_low": 2,
+          "free_high": 7,
+          "sample_count": 4
+        },
+        {
+          "at": "2026-12-10T07:00:00Z",
+          "predicted_free": 9,
+          "predicted_occupied": 22,
+          "predicted_occupancy_pct": 71,
+          "free_low": 6,
+          "free_high": 12,
+          "sample_count": 4
+        },
+        {
+          "at": "2026-12-10T11:00:00Z",
+          "predicted_free": 18,
+          "predicted_occupied": 13,
+          "predicted_occupancy_pct": 41.9,
+          "free_low": 14,
+          "free_high": 21,
+          "sample_count": 4
+        }
+      ]
+    }
+  ]
+}
