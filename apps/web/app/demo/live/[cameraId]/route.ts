@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Demo-only MJPEG proxy. It only accepts the four committed demo cameras. The default public
- * page does not load this route; it is used by `/?demo=live` for the presentation.
+ * page does not load this route; each card's "Lihat kamera live" button opens only its own stream.
  */
 export async function GET(
   _request: Request,

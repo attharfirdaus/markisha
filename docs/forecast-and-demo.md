@@ -78,11 +78,11 @@ transcoded to H.264 with ffmpeg. The source clip and model are committed under `
 
 ### Live demo per area
 
-`/?demo=live` adds the detector stream to each public lot card. It is a presentation mode, not the
-default public page. The route only accepts the four committed demo cameras through a hard-coded
-allowlist in `apps/web/lib/demo-cameras.ts`. Every card is labelled as a demo clip. The default
-public page and the campus screens remain camera-free. Remove the demo route or the allowlist before
-connecting production cameras.
+Each public lot card has a "Lihat kamera live" button. It opens only that card's demo stream, and the
+same button becomes "Tutup kamera live". The default public page and the campus screens remain
+camera-free; no camera loads until the visitor opens a card. The route only accepts the four committed
+demo cameras through a hard-coded allowlist in `apps/web/lib/demo-cameras.ts`. Remove the demo route
+or the allowlist before connecting production cameras.
 
 The Aula Barat card uses the painted-bay polygons and `tiles: 2` for small far cars. The other demo
 cameras still use the auto-calibration car boxes.
