@@ -28,6 +28,9 @@ YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
 
 | Ticket | Scope | Pull request | State | Remaining |
 |---|---|---|---|---|
+| SCRUM-18 | Public demo page with the ONNX-annotated recording | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
+| — | Grouped admin sidebar and simpler overview | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
+| SCRUM-21 | Forecast timezone lookup optimization for the 28-day history | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
 | SCRUM-21 | Hourly seasonal forecast, 28-day synthetic history and forecast chart | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review; real camera history will replace the synthetic series |
 | SCRUM-18 | Demo page with the annotated detector stream, live count and forecast side panel | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | ONNX model export and the demo clip; verify the overlay on the supplied video |
 | — | Self-hosted Postgres deployment, Cloudflare Tunnel and rootless Podman detector fix | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review |
