@@ -14,23 +14,20 @@ only `127.0.0.1:3100` on the host and uses `3000`, `3001`, and `8010` inside its
 ## Configure
 
 ```bash
-cp deploy/.env.example deploy/.env
-chmod 600 deploy/.env
+./deploy/init-env.sh
 ```
 
-Fill the three secrets.
-
-```bash
-openssl rand -hex 32
-```
+The script writes `deploy/.env` with generated secrets and a matching local Postgres password and
+`DATABASE_URL`. It refuses to overwrite an existing file. To rotate secrets later, edit the file
+manually and keep the password inside `DATABASE_URL` equal to `POSTGRES_PASSWORD`.
 
 Keep `MARKISHA_ADMIN_PASSWORD=markisha-demo` unless you also change the demo user seed in
 `apps/api/src/store/memory.ts`. The API currently has no user-management endpoint.
 
-## Start the API and web
+## Start the API, web and database
 
 ```bash
-podman-compose -f deploy/compose.yaml up -d --build api web
+podman-compose -f deploy/compose.yaml up -d --build db api web
 ```
 
 Check the web from the server.
@@ -48,6 +45,21 @@ ssh -L 3100:127.0.0.1:3100 ahmad@webos.tail8ef8ed.ts.net
 
 Then open `http://localhost:3100`. Set `MARKISHA_COOKIE_SECURE=0` in `deploy/.env` for this HTTP
 test, and set it back to `1` when the site is behind HTTPS. Restart the web after changing it.
+
+## Database
+
+The compose includes `markisha-db` (Postgres 18) and a named volume `markisha-db`. The API applies
+`apps/api/db/schema.sql` on first start and seeds the demo lots. Later starts load the data, so lots,
+events, incidents, thresholds and reports survive API restarts. Violation photos stay in memory only.
+
+To use Supabase instead, set `DATABASE_URL` to the Session pooler URI with
+`sslmode=verify-full&sslrootcert=certs/supabase-ca.crt`, then stop the local database.
+
+```bash
+podman-compose -f deploy/compose.yaml stop db
+```
+
+The API accepts any Postgres 15+. The web and screens never talk to the database directly.
 
 ## Fetch the detector model
 
@@ -102,8 +114,10 @@ The token is a secret. Keep `deploy/.env` at mode `600` and do not commit it.
 
 ## Notes
 
-- The API uses the in-memory repository. Restarting `markisha-api` resets lots, events, incidents,
-  and reports. The detector re-pushes demo slots on start.
+- The API uses the Postgres service in this compose. Restarting `markisha-api` keeps the data.
+  Violation photos are the exception because they stay in memory.
+- `DATABASE_URL` is required when `NODE_ENV=production`; the compose provides it. An empty
+  `DATABASE_URL` would fall back to the in-memory demo store only outside production.
 - The demo dashboard password is `markisha-demo`. This is acceptable for a coursework demo on a
   private hostname, not for a production deployment.
 - The web verifies the dashboard JWT for the camera proxy, so the API and web must share
