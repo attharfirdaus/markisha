@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConnectionBanner } from "../components/connection-banner";
+import { ForecastChart } from "../components/forecast-chart";
 import {
   IconAlert,
   IconCalendar,
@@ -17,6 +18,7 @@ import { clock, daysUntil, eventRange, relativeAgo } from "../lib/format";
 import {
   ETA_OPTIONS,
   type EventMode,
+  type Forecast,
   type LotSnapshot,
   type Prediction,
   type PublicEvent,
@@ -32,10 +34,11 @@ type Props = {
   eventMode: EventMode;
   events: PublicEvent[];
   predictions: Record<string, Prediction[]>;
+  forecasts: Record<string, Forecast>;
   generatedAt: string;
 };
 
-export function PublicHome({ lots, eventMode, events, predictions, generatedAt }: Props) {
+export function PublicHome({ lots, eventMode, events, predictions, forecasts, generatedAt }: Props) {
   const now = useNow(5000);
   const online = useOnline();
   const router = useRouter();
@@ -132,6 +135,7 @@ export function PublicHome({ lots, eventMode, events, predictions, generatedAt }
                   now={now}
                   isEventArea={eventLots.has(lot.lot_id)}
                   prediction={predictions[lot.lot_id]?.find((p) => p.eta_minutes === eta)}
+                  forecast={forecasts[lot.lot_id]}
                 />
               </li>
             ))}
@@ -220,12 +224,15 @@ function LotCard({
   now,
   isEventArea,
   prediction,
+  forecast,
 }: {
   lot: LotSnapshot;
   now: number | null;
   isEventArea: boolean;
   prediction: Prediction | undefined;
+  forecast: Forecast | undefined;
 }) {
+  const [showForecast, setShowForecast] = useState(false);
   const unavailable = lot.status === "unavailable";
   const updated = now === null ? (lot.updated_at ? `pukul ${clock(lot.updated_at)}` : "belum ada data") : relativeAgo(lot.updated_at, now);
   const titleId = `lot-${lot.lot_id}`;
@@ -277,6 +284,22 @@ function LotCard({
           )}
           {!lot.is_partial && prediction && <PredictionLine prediction={prediction} free={lot.free ?? 0} />}
         </>
+      )}
+
+      {forecast && (
+        <div className={s.forecast}>
+          <button
+            type="button"
+            className={s.forecastToggle}
+            aria-expanded={showForecast}
+            onClick={() => setShowForecast((value) => !value)}
+          >
+            <IconTrend className={s.inlineIcon} />
+            {showForecast ? "Tutup prediksi per jam" : "Lihat prediksi per jam"}
+            <IconChevron className={s.forecastChevron} data-open={showForecast || undefined} />
+          </button>
+          {showForecast && <ForecastChart forecast={forecast} currentFree={lot.free} />}
+        </div>
       )}
 
       <div className={s.cardFoot}>

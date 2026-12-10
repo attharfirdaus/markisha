@@ -11,6 +11,7 @@ export type EventMode = S["EventMode"];
 export type PublicEvent = S["PublicEvent"];
 export type DisplayPayload = S["DisplayPayload"];
 export type Prediction = S["Prediction"];
+export type Forecast = S["Forecast"];
 
 export const ETA_OPTIONS = [5, 10, 15] as const;
 
@@ -227,6 +228,28 @@ export async function getPredictions(scenario: Scenario = "normal"): Promise<Rec
     }),
   );
   return Object.fromEntries(entries.filter(([, list]) => list.length > 0));
+}
+
+async function forecastFor(lotId: string, date: string): Promise<Forecast | null> {
+  try {
+    return await apiGet("/public/lots/{lot_id}/forecast", {
+      path: { lot_id: lotId },
+      query: { date },
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Today's hourly forecast per lot. One extra API read per lot; the public page is dynamic anyway. */
+export async function getForecasts(scenario: Scenario = "normal"): Promise<Record<string, Forecast>> {
+  if (scenario !== "normal") return {};
+  const { lots, now } = await lotsFor("normal");
+  const date = new Date(now + 7 * 3_600_000).toISOString().slice(0, 10);
+  const entries = await Promise.all(
+    lots.map(async (lot) => [lot.lot_id, await forecastFor(lot.lot_id, date)] as const),
+  );
+  return Object.fromEntries(entries.filter((entry): entry is readonly [string, Forecast] => entry[1] !== null));
 }
 
 // Dummy screen for the failure scenarios only.

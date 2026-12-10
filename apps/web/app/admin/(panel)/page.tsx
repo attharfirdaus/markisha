@@ -50,6 +50,14 @@ export default async function AdminHome() {
         )}
         {configure && t && (
           <>
+            <Link href="/admin/prediksi" className={s.tile}>
+              <strong>Prediksi ketersediaan</strong>
+              <span>Perkiraan slot kosong per jam untuk tiap lot</span>
+            </Link>
+            <Link href="/admin/demo" className={s.tile}>
+              <strong>Demo parkir</strong>
+              <span>Putar video kamera dengan kotak slot dan angka langsung</span>
+            </Link>
             <Link href="/admin/acara" className={s.tile}>
               <strong>Mode Acara</strong>
               <span className="num">

@@ -388,6 +388,46 @@
   color: var(--text-muted);
 }
 
+.forecast {
+  display: grid;
+  gap: 10px;
+}
+
+.forecastToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.forecastToggle:hover {
+  text-decoration: underline;
+}
+.forecastToggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.forecastChevron {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  transition: transform 200ms var(--ease);
+}
+.forecastChevron[data-open] {
+  transform: rotate(180deg);
+}
+
 .unavailable {
   display: flex;
   gap: 10px;
