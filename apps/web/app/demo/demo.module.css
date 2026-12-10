@@ -1,0 +1,143 @@
+.back {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.back:hover {
+  text-decoration: underline;
+}
+
+.hero {
+  display: grid;
+  gap: 8px;
+}
+
+.lead {
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.notice {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.player {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #000;
+  box-shadow: var(--shadow);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.playButton {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.playButton:hover {
+  filter: brightness(1.08);
+}
+.playButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.legendBox {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.legendList {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.legendList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 3px;
+  border: 2px solid;
+}
+.swatch[data-tone="free"] {
+  border-color: #16a34a;
+  background: rgb(22 163 74 / 0.15);
+}
+.swatch[data-tone="occupied"] {
+  border-color: #dc2626;
+  background: rgb(220 38 38 / 0.15);
+}
+.swatch[data-tone="count"] {
+  border-color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.cta {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cta:hover {
+  background: var(--surface-2);
+}
