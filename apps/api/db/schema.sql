@@ -103,6 +103,7 @@ create table events (
   starts_at     timestamptz not null,
   ends_at       timestamptz not null,
   announce_from timestamptz not null,
+  affected_lot_ids text[] not null check (cardinality(affected_lot_ids) > 0),
   created_by    text not null,
   created_at    timestamptz not null default now(),
   check (ends_at > starts_at)
@@ -114,8 +115,10 @@ create table event_alternatives (
   lot_id   text references lots (id),
   label    text,
   note     text,
+  position integer not null default 0,     -- order UPT K3L entered them (external ones keep it)
   check ((lot_id is not null) or (label is not null))
 );
+create index event_alternatives_event_idx on event_alternatives (event_id, position);
 
 create table incidents (
   id           uuid primary key,
@@ -144,6 +147,12 @@ create table notifications (
 );
 create index notifications_incident_idx on notifications (incident_id);
 create index notifications_officer_idx on notifications (officer_id, sent_at desc);
+
+-- Violation idempotency (N-09): key is `${camera_id}:${track_id}:${started_at}`.
+create table violation_keys (
+  key         text primary key,
+  incident_id uuid not null references incidents (id) on delete cascade
+);
 
 create table displays (
   id   text primary key,
