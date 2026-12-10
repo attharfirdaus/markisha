@@ -142,8 +142,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             time.sleep(3)
 
     hub = FrameHub()
-    server = serve(hub, port=args.stream_port)
-    log.info("stream on http://127.0.0.1:%d/cameras", args.stream_port)
+    host = os.environ.get("MARKISHA_STREAM_HOST", "127.0.0.1")
+    server = serve(hub, host=host, port=args.stream_port)
+    log.info("stream on http://%s:%d/cameras", host, args.stream_port)
     workers = [CameraWorker(c, detector, api, hub, config.detect_interval_seconds) for c in cameras]
     for w in workers:
         w.start()

@@ -11,7 +11,11 @@ export type User = { username: string; roles: Role[] };
 
 const TOKEN = "markisha_token";
 const USER = "markisha_user";
-const COOKIE = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/admin" } as const;
+// HTTPS is the default in production. A private HTTP tunnel can opt out with MARKISHA_COOKIE_SECURE=0.
+const SECURE_COOKIE =
+  process.env.MARKISHA_COOKIE_SECURE === "1" ||
+  (process.env.MARKISHA_COOKIE_SECURE !== "0" && process.env.NODE_ENV === "production");
+const COOKIE = { httpOnly: true, sameSite: "lax", secure: SECURE_COOKIE, path: "/admin" } as const;
 
 /** Returns null on success, else an Indonesian message for the form. */
 export async function login(username: string, password: string): Promise<string | null> {

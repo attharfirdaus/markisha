@@ -14,3 +14,10 @@ __pycache__/
 # Detector model and demo clips are large and licensed separately; fetched/prepared locally.
 services/detector/models/
 services/detector/samples/
+
+deploy/models/*
+deploy/samples/*
+deploy/source-clips/*
+!deploy/models/.gitkeep
+!deploy/samples/.gitkeep
+!deploy/source-clips/.gitkeep

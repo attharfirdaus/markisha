@@ -1,0 +1,84 @@
+name: markisha
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    container_name: markisha-api
+    restart: unless-stopped
+    environment:
+      PORT: "3001"
+      NODE_ENV: production
+      MARKISHA_AUTH_SECRET: ${MARKISHA_AUTH_SECRET:?set in deploy/.env}
+      MARKISHA_ACTION_SECRET: ${MARKISHA_ACTION_SECRET:?set in deploy/.env}
+      MARKISHA_INGEST_TOKEN: ${MARKISHA_INGEST_TOKEN:?set in deploy/.env}
+      MARKISHA_DEMO_AUTH: "1"
+      MARKISHA_PUBLIC_BASE_URL: ${MARKISHA_PUBLIC_BASE_URL:-https://markisha.hiiamanop.my.id}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    expose:
+      - "3001"
+    networks:
+      - markisha
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    container_name: markisha-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NODE_ENV: production
+      MARKISHA_API_BASE_URL: http://markisha-api:3001/api/v1
+      MARKISHA_DETECTOR_STREAM_URL: http://markisha-detector:8010
+      MARKISHA_AUTH_SECRET: ${MARKISHA_AUTH_SECRET:?set in deploy/.env}
+      MARKISHA_COOKIE_SECURE: ${MARKISHA_COOKIE_SECURE:-1}
+    ports:
+      - "127.0.0.1:3100:3000"
+    networks:
+      - markisha
+
+  detector:
+    build:
+      context: ..
+      dockerfile: deploy/detector.Dockerfile
+    container_name: markisha-detector
+    restart: unless-stopped
+    profiles:
+      - detector
+    depends_on:
+      - api
+    environment:
+      MARKISHA_API_BASE_URL: http://markisha-api:3001/api/v1
+      MARKISHA_INGEST_TOKEN: ${MARKISHA_INGEST_TOKEN:?set in deploy/.env}
+      MARKISHA_ADMIN_USER: ${MARKISHA_ADMIN_USER:-k3l}
+      MARKISHA_ADMIN_PASSWORD: ${MARKISHA_ADMIN_PASSWORD:-markisha-demo}
+      MARKISHA_STREAM_HOST: 0.0.0.0
+    volumes:
+      - ./models:/app/services/detector/models
+      - ./samples:/app/services/detector/samples
+      - ./source-clips:/clips:ro
+    expose:
+      - "8010"
+    networks:
+      - markisha
+
+  tunnel:
+    image: docker.io/cloudflare/cloudflared:latest
+    container_name: markisha-tunnel
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    depends_on:
+      - web
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    networks:
+      - markisha
+
+networks:
+  markisha:
+    name: markisha
