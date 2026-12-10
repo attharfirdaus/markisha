@@ -29,7 +29,7 @@ YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
 | Ticket | Scope | Pull request | State | Remaining |
 |---|---|---|---|---|
 | SCRUM-18 | Public demo page with the ONNX-annotated recording | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
-| SCRUM-18 | Telegram group routing and test command for outside-marking reports | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, then run the test |
+| SCRUM-18 | Telegram group routing, photo proxy and action pages for outside-marking reports | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Configured for UPT K3L PARKIR ITB; test photo and action buttons delivered |
 | — | Grouped admin sidebar and simpler overview | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
 | SCRUM-21 | Forecast timezone lookup optimization for the 28-day history | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
 | SCRUM-21 | Hourly seasonal forecast, 28-day synthetic history and forecast chart | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review; real camera history will replace the synthetic series |
