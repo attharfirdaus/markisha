@@ -144,9 +144,16 @@ def cmd_render_demo(args: argparse.Namespace) -> int:
         print(f"cannot write {output}", file=sys.stderr)
         return 1
 
+    start_frame = max(0, int(args.start * fps))
+    end_frame = int(args.end * fps) if args.end > 0 else None
+    if start_frame:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
+
     occupied = {slot["id"]: False for slot in slots}
     frames = 0
     while True:
+        if end_frame is not None and frames >= end_frame - start_frame:
+            break
         ok, frame = cap.read()
         if not ok:
             break
@@ -249,8 +256,10 @@ def main(argv: list[str] | None = None) -> int:
     cmd.set_defaults(func=cmd_calibrate)
 
     cmd = sub.add_parser("render-demo", help="Render an annotated demo clip for the public page.")
-    cmd.add_argument("--camera", default="cam-aula-barat-b1", help="Camera id to render.")
+    cmd.add_argument("--camera", default="cam-labtek-8-b1", help="Camera id to render.")
     cmd.add_argument("--output", type=Path, help="Output MP4 path.")
+    cmd.add_argument("--start", type=float, default=0, help="Start second in the sample.")
+    cmd.add_argument("--end", type=float, default=0, help="End second in the sample; 0 means the end.")
     cmd.add_argument("--stride", type=int, default=5, help="Run detection every N frames.")
     cmd.add_argument("--threshold", type=float, default=0.5, help="Slot overlap threshold.")
     cmd.set_defaults(func=cmd_render_demo)

@@ -258,6 +258,48 @@
 .demoPromoLink:hover {
   filter: brightness(1.08);
 }
+.demoPromoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.demoPromoLink[data-variant="ghost"] {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.demoPromoLink[data-variant="ghost"]:hover {
+  background: var(--surface-2);
+  filter: none;
+}
+
+.demoLiveBanner {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--event-bg);
+  border: 1px solid var(--event-border);
+  color: var(--event-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.liveDemo {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.liveDemo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #000;
+  border-radius: var(--radius-sm);
+}
+.liveDemo figcaption {
+  font-size: 12px;
+  color: var(--text-muted);
+}
 
 /* Lot cards */
 .lotList {

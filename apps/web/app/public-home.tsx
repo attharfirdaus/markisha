@@ -24,6 +24,7 @@ import {
   type Prediction,
   type PublicEvent,
 } from "../lib/public-data";
+import { DEMO_CAMERAS } from "../lib/demo-cameras";
 import { STATUS, STATUS_ORDER, STATUS_RANGE, connectionState, freshView, type LotStatus } from "../lib/status";
 import { useAutoRefresh, useNow, useOnline } from "../lib/use-live";
 import s from "./public.module.css";
@@ -36,10 +37,11 @@ type Props = {
   events: PublicEvent[];
   predictions: Record<string, Prediction[]>;
   forecasts: Record<string, Forecast>;
+  demoLive: boolean;
   generatedAt: string;
 };
 
-export function PublicHome({ lots, eventMode, events, predictions, forecasts, generatedAt }: Props) {
+export function PublicHome({ lots, eventMode, events, predictions, forecasts, demoLive, generatedAt }: Props) {
   const now = useNow(5000);
   const online = useOnline();
   const router = useRouter();
@@ -81,6 +83,11 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
 
       <main className={s.main}>
         <ConnectionBanner state={connection} generatedAt={generatedAt} variant="public" />
+        {demoLive && (
+          <div className={s.demoLiveBanner} role="status">
+            <strong>Mode demo live.</strong> Kamera di setiap kartu adalah klip demo, bukan CCTV lokasi nyata.
+          </div>
+        )}
         {active.length > 0 && (
           <section aria-labelledby="event-active-title" className={s.section}>
             <h2 id="event-active-title" className="sr-only">
@@ -119,11 +126,16 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
           <div className={s.demoPromo}>
             <div>
               <strong>Cara kerja deteksinya?</strong>
-              <p>Lihat rekaman demo dengan kotak slot dari model ONNX.</p>
+              <p>Lihat rekaman atau kamera demo live per area.</p>
             </div>
-            <Link href="/demo" className={s.demoPromoLink}>
-              Lihat demo
-            </Link>
+            <div className={s.demoPromoActions}>
+              <Link href="/?demo=live" className={s.demoPromoLink}>
+                Live per area
+              </Link>
+              <Link href="/demo" className={s.demoPromoLink} data-variant="ghost">
+                Rekaman
+              </Link>
+            </div>
           </div>
 
           {allUnavailable && (
@@ -147,6 +159,8 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
                   isEventArea={eventLots.has(lot.lot_id)}
                   prediction={predictions[lot.lot_id]?.find((p) => p.eta_minutes === eta)}
                   forecast={forecasts[lot.lot_id]}
+                  demoLive={demoLive}
+                  cameraId={DEMO_CAMERAS[lot.lot_id]}
                 />
               </li>
             ))}
@@ -236,12 +250,16 @@ function LotCard({
   isEventArea,
   prediction,
   forecast,
+  demoLive,
+  cameraId,
 }: {
   lot: LotSnapshot;
   now: number | null;
   isEventArea: boolean;
   prediction: Prediction | undefined;
   forecast: Forecast | undefined;
+  demoLive: boolean;
+  cameraId: string | undefined;
 }) {
   const [showForecast, setShowForecast] = useState(false);
   const unavailable = lot.status === "unavailable";
@@ -262,6 +280,13 @@ function LotCard({
         </div>
         <StatusPill status={lot.status} />
       </div>
+
+      {demoLive && cameraId && (
+        <figure className={s.liveDemo}>
+          <img src={`/demo/live/${cameraId}`} alt={`Demo live ${lot.name}`} />
+          <figcaption>Demo live · klip, bukan CCTV produksi</figcaption>
+        </figure>
+      )}
 
       {unavailable ? (
         <div className={s.unavailable}>

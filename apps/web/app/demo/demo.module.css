@@ -125,6 +125,12 @@
   background: var(--surface-2);
 }
 
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .cta {
   justify-self: start;
   display: inline-flex;
