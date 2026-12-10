@@ -5,7 +5,7 @@ import s from "./demo.module.css";
 import { PublicDemoPlayer } from "./public-demo-player";
 
 export const metadata: Metadata = {
-  title: "Demo deteksi · Markisha",
+  title: "Demo deteksi",
   description: "Rekaman demo deteksi slot parkir dengan model YOLO26m ONNX.",
 };
 
