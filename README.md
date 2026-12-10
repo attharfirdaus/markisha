@@ -55,6 +55,10 @@ Run from the repository root.
 | `pnpm --filter web build` | Next.js production build |
 | `pnpm --filter web dev` | Next.js dev server |
 | `uv run pytest` (in `services/detector`) | Detector test |
+| `uv run markisha-detector fetch-model` (in `services/detector`) | Exports YOLO26m (NMS-free head) to ONNX in `models/` via a throwaway `uv tool` env (gitignored) |
+| `uv run markisha-detector prepare-samples --src-dir <dir>` | Cuts the demo clips named in `demo/cameras.json` into `samples/` (gitignored) |
+| `uv run markisha-detector calibrate` | Derives demo slot polygons from parked cars into `demo/slots/` |
+| `uv run markisha-detector run` | Pushes demo slots, detects, sends observations and violations; CCTV stream on 127.0.0.1:8010 |
 | `uv run markisha-detector validate-sample` (in `services/detector`) | Loads the sample `SlotObservationBatch` through the generated model |
 
 ## Folder map
@@ -63,7 +67,8 @@ Run from the repository root.
 apps/api/                 Fastify API: health, public lots/display/SSE, ingest, officer actions, admin auth/config
 apps/web/                 Next.js App Router: / (public), /display/[displayId] (screen), /admin
   lib/api.ts              Typed GET helper built on the generated contract types
-services/detector/        Python detector (uv); stub CLI only
+services/detector/        Python detector (uv): YOLO26m ONNX, slot matching, debounce, violation tracking, CCTV stream
+  src/markisha_detector/demo/   Demo wiring (cameras.json) and calibrated slot polygons (slots/)
   src/markisha_detector/contracts_generated/   Generated Pydantic v2 models (committed)
 packages/contracts/
   openapi/openapi.yaml    Paths, parameters, responses; registers every schema in components

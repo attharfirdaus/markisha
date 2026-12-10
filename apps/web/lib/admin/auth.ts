@@ -1,5 +1,6 @@
 // Dashboard session: the API's JWT (POST /auth/login) kept in an httpOnly cookie.
 // The API verifies the token on every /admin call; the web only reads its claims to gate the UI.
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { components } from "@markisha/contracts";
@@ -55,6 +56,26 @@ export async function currentUser(): Promise<User | null> {
     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")) as { roles?: Role[]; exp?: number };
     if (!claims.exp || claims.exp * 1000 < Date.now() || !Array.isArray(claims.roles)) return null;
     return { username: jar.get(USER)?.value ?? "", roles: claims.roles };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Roles from a token whose HS256 signature checks out. Pages can trust the API to re-check, but the
+ * camera stream never goes through the API, so it needs this (same secret and default as the API).
+ */
+export async function verifiedRoles(): Promise<Role[] | null> {
+  const secret = process.env.MARKISHA_AUTH_SECRET ?? (process.env.NODE_ENV === "production" ? "" : "dev-auth-secret");
+  const token = await bearer();
+  const [header, payload, sig] = token?.split(".") ?? [];
+  if (!secret || !header || !payload || !sig) return null;
+  const expected = Buffer.from(createHmac("sha256", secret).update(`${header}.${payload}`).digest("base64url"));
+  const given = Buffer.from(sig);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { roles?: Role[]; exp?: number };
+    return claims.exp && claims.exp * 1000 > Date.now() && Array.isArray(claims.roles) ? claims.roles : null;
   } catch {
     return null;
   }

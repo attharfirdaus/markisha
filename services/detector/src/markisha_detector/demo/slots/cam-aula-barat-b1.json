@@ -1,0 +1,97 @@
+{
+  "block_id": "aula-barat-b1",
+  "slots": [
+    {
+      "id": "aula-barat-b1-d01",
+      "code": "D01",
+      "polygon": [
+        [
+          4,
+          69
+        ],
+        [
+          36,
+          69
+        ],
+        [
+          36,
+          116
+        ],
+        [
+          4,
+          116
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-barat-b1-d02",
+      "code": "D02",
+      "polygon": [
+        [
+          119,
+          197
+        ],
+        [
+          284,
+          197
+        ],
+        [
+          284,
+          311
+        ],
+        [
+          119,
+          311
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-barat-b1-d03",
+      "code": "D03",
+      "polygon": [
+        [
+          617,
+          210
+        ],
+        [
+          637,
+          210
+        ],
+        [
+          637,
+          252
+        ],
+        [
+          617,
+          252
+        ]
+      ],
+      "is_reserved": false
+    },
+    {
+      "id": "aula-barat-b1-d04",
+      "code": "D04",
+      "polygon": [
+        [
+          407,
+          331
+        ],
+        [
+          553,
+          331
+        ],
+        [
+          553,
+          461
+        ],
+        [
+          407,
+          461
+        ]
+      ],
+      "is_reserved": false
+    }
+  ]
+}

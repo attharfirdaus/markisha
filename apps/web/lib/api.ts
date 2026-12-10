@@ -15,6 +15,8 @@ type PathParams<P extends JsonGetPath> = Params<P> extends { path?: infer T } ? 
 type QueryParams<P extends JsonGetPath> = Params<P> extends { query?: infer T } ? NonNullable<T> : never;
 
 export const API_BASE = process.env.MARKISHA_API_BASE_URL ?? "http://localhost:3001/api/v1";
+// Detector's loopback CCTV server; read only by the /admin/kamera-stream proxy, never by public pages.
+export const DETECTOR_STREAM_BASE = process.env.MARKISHA_DETECTOR_STREAM_URL ?? "http://127.0.0.1:8010";
 
 export class ApiError extends Error {
   status: number;
