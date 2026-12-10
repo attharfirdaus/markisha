@@ -18,8 +18,7 @@ export async function GET(
 
   const upstream = await fetch(`${DETECTOR_STREAM_BASE}/cameras/${cameraId}.mjpg`, {
     cache: "no-store",
-  }).catch(() => null);
-  if (!upstream?.ok || !upstream.body) {
+  }).catch(() => null);  if (!upstream?.ok || !upstream.body) {
     return new Response("Detector tidak berjalan", { status: 503 });
   }
 

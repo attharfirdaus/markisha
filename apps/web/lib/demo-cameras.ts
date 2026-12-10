@@ -7,3 +7,7 @@ export const DEMO_CAMERAS: Record<string, string> = {
 };
 
 export const DEMO_CAMERA_IDS = new Set(Object.values(DEMO_CAMERAS));
+
+// Only Aula Barat has been calibrated from the painted parking lines. The other demo cards show
+// the raw camera without a slot overlay until their bays are drawn.
+export const CALIBRATED_DEMO_LOTS = new Set(["aula-barat"]);

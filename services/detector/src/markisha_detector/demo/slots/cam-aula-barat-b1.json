@@ -64,37 +64,13 @@
     {
       "id": "aula-barat-b1-d11",
       "code": "D11",
-      "polygon": [[550, 110], [600, 115], [630, 185], [580, 180]],
+      "polygon": [[80, 190], [300, 220], [320, 400], [100, 370]],
       "is_reserved": false
     },
     {
       "id": "aula-barat-b1-d12",
       "code": "D12",
-      "polygon": [[600, 115], [640, 120], [640, 190], [630, 185]],
-      "is_reserved": false
-    },
-    {
-      "id": "aula-barat-b1-d13",
-      "code": "D13",
-      "polygon": [[80, 250], [160, 270], [200, 390], [120, 370]],
-      "is_reserved": false
-    },
-    {
-      "id": "aula-barat-b1-d14",
-      "code": "D14",
-      "polygon": [[160, 270], [240, 290], [280, 410], [200, 390]],
-      "is_reserved": false
-    },
-    {
-      "id": "aula-barat-b1-d15",
-      "code": "D15",
-      "polygon": [[240, 290], [320, 310], [360, 430], [280, 410]],
-      "is_reserved": false
-    },
-    {
-      "id": "aula-barat-b1-d16",
-      "code": "D16",
-      "polygon": [[320, 310], [400, 330], [440, 450], [360, 430]],
+      "polygon": [[320, 280], [400, 300], [400, 420], [360, 400]],
       "is_reserved": false
     }
   ]

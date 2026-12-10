@@ -264,6 +264,15 @@
   gap: 10px;
 }
 
+.calibrationNote {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .liveDemo {
   margin: 0;
   display: grid;

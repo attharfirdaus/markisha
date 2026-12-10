@@ -72,7 +72,7 @@ export default function DemoPage() {
             Buka halaman parkir
           </Link>
         </div>
-        <p className={s.hint}>Kamera demo live bisa dibuka dan ditutup per kartu di halaman parkir.</p>
+        <p className={s.hint}>Kamera demo live ada di kartu Aula Barat. Area lain belum terkalibrasi.</p>
       </main>
 
       <footer className={pub.footer}>

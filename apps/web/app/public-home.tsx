@@ -24,7 +24,7 @@ import {
   type Prediction,
   type PublicEvent,
 } from "../lib/public-data";
-import { DEMO_CAMERAS } from "../lib/demo-cameras";
+import { CALIBRATED_DEMO_LOTS, DEMO_CAMERAS } from "../lib/demo-cameras";
 import { STATUS, STATUS_ORDER, STATUS_RANGE, connectionState, freshView, type LotStatus } from "../lib/status";
 import { useAutoRefresh, useNow, useOnline } from "../lib/use-live";
 import s from "./public.module.css";
@@ -148,7 +148,9 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
                   isEventArea={eventLots.has(lot.lot_id)}
                   prediction={predictions[lot.lot_id]?.find((p) => p.eta_minutes === eta)}
                   forecast={forecasts[lot.lot_id]}
-                  cameraId={DEMO_CAMERAS[lot.lot_id]}
+                  cameraId={
+                    CALIBRATED_DEMO_LOTS.has(lot.lot_id) ? DEMO_CAMERAS[lot.lot_id] : undefined
+                  }
                 />
               </li>
             ))}
@@ -302,7 +304,7 @@ function LotCard({
         </>
       )}
 
-      {cameraId && (
+      {cameraId ? (
         <div className={s.liveBox}>
           <button
             type="button"
@@ -316,10 +318,14 @@ function LotCard({
           {showLive && (
             <figure className={s.liveDemo}>
               <img src={`/demo/live/${cameraId}`} alt={`Demo live ${lot.name}`} />
-              <figcaption>Demo live · klip, bukan CCTV produksi</figcaption>
+              <figcaption>Demo live · kalibrasi bay Aula Barat</figcaption>
             </figure>
           )}
         </div>
+      ) : (
+        <p className={s.calibrationNote}>
+          Kamera live hanya untuk area yang sudah terkalibrasi. Bay area ini belum siap.
+        </p>
       )}
 
       {forecast && (
