@@ -61,15 +61,30 @@ Business rules are enforced in `src/domain/snapshot.ts` and `src/store/memory.ts
 
 ## Storage
 
-The prototype repository is in-memory (`src/store/memory.ts`) and seeded with four pilot lots, so
-`pnpm start` works without Postgres. `db/schema.sql` is the PostgreSQL 18 target schema (tables,
-constraints, indexes, thresholds singleton, occupancy history) for the persistence step.
+Business rules run against an in-process working set (`src/store/memory.ts`).
+
+- **No `DATABASE_URL`:** that working set is the whole store, seeded with four pilot lots and reset on
+  every restart (demo, tests).
+- **With `DATABASE_URL`** (any Postgres 15+: Supabase, or `infra/docker-compose.yml`): `src/store/pg.ts`
+  creates the tables from `db/schema.sql` on first start and writes the seed; later starts load every
+  table back. Each change is written to Postgres right after it happens, one table group per statement,
+  with retries; `SIGINT`/`SIGTERM` flush pending writes before exit.
+
+Limits of this design: run **one** API instance per database (the process holds the working set);
+after a restart only the last 92 days of `occupancy_history` are loaded into memory; violation photos
+stay in memory only (RB-09), so open notifications lose their photo on restart.
+
+Supabase: use the **Session pooler** connection string and verify the server against the public
+Supabase CA committed at `certs/supabase-ca.crt` (Supabase Root 2021 CA, valid until 2031-04-26):
+`?sslmode=verify-full&sslrootcert=certs/supabase-ca.crt` (relative to `apps/api`), see `.env.example`. Use it as plain Postgres
+through this API; the web and screens never talk to Supabase directly.
 
 ## Configuration
 
 | Variable | Purpose |
 |---|---|
 | `PORT` | API port (default 3001) |
+| `DATABASE_URL` | Postgres connection string; empty = in-memory (required in production) |
 | `MARKISHA_INGEST_TOKEN` | shared detector bearer token (dev default `dev-ingest-token`) |
 | `MARKISHA_INGEST_TOKENS` | optional JSON map `{"camera-id":"token"}` for per-camera tokens |
 | `MARKISHA_ACTION_SECRET` | HMAC secret for signed officer links |
@@ -93,4 +108,11 @@ pnpm --filter @markisha/api typecheck
 ```
 
 The tests use `node:test` and Fastify `inject`, a local in-memory store, and a recording Telegram
-adapter; they never call Telegram or a remote database.
+adapter; they never call Telegram. `test/pg.test.ts` runs only with `TEST_DATABASE_URL` set; it works in
+a throwaway schema and drops it afterwards:
+
+```bash
+TEST_DATABASE_URL=postgres://markisha:change-me@localhost:5432/markisha pnpm --filter @markisha/api test
+```
+
+`pnpm start` reads the repository root `.env` (Node `--env-file-if-exists`).

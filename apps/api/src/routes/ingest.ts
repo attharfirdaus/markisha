@@ -54,7 +54,7 @@ async function deliver(
 ): Promise<void> {
   try {
     await deps.telegram.send(message);
-    notification.deliveredAt = toWire(deps.now());
+    deps.store.markDelivered(notification.id, toWire(deps.now()));
   } catch {
     console.error(`Telegram delivery failed for notification ${notification.id}`);
   }
@@ -324,8 +324,7 @@ export function registerIngestRoutes(app: FastifyInstance, deps: Deps): void {
         startedAt: parsed.value.started_at,
         confirmedAt: parsed.value.confirmed_at,
       });
-      const photoRef = deps.store.savePhoto(incident.id, photo.data);
-      incident.photoRef = photoRef;
+      deps.store.savePhoto(incident.id, photo.data);
 
       const officer = deps.store.officerOnDuty(lot.id, now);
       if (officer) {

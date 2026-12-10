@@ -51,6 +51,25 @@ export type ObservationOutcome =
       lotBecameFull: boolean;
     };
 
+/** Tables in `db/schema.sql` that the store writes to (see `onChange`). */
+export type Table =
+  | "lots"
+  | "blocks"
+  | "cameras"
+  | "slots"
+  | "slot_states"
+  | "dashboard_users"
+  | "officers"
+  | "shift_assignments"
+  | "events"
+  | "incidents"
+  | "notifications"
+  | "displays"
+  | "thresholds"
+  | "occupancy_history"
+  | "slot_observations"
+  | "violation_keys";
+
 export interface NewIncident {
   type: IncidentType;
   lotId: string;
@@ -102,9 +121,9 @@ function stableStringify(value: unknown): string {
 }
 
 /**
- * Prototype repository. The Postgres DDL lives in `apps/api/db/schema.sql`; this in-memory
- * implementation keeps the demo and tests independent of a database while preserving the
- * contract and the business rules.
+ * Working set of the API. Business rules run against these maps synchronously. Without
+ * DATABASE_URL it is the whole store (demo, tests); with it, `store/pg.ts` loads the maps from
+ * Postgres at start and writes every change back through `onChange`.
  */
 export class MemoryStore {
   thresholds: Thresholds;
@@ -123,15 +142,26 @@ export class MemoryStore {
   readonly events = new Map<string, EventRecord>();
   readonly occupancySamples = new Map<string, OccupancySample>();
 
-  private readonly observationHashes = new Map<string, string>();
-  private readonly violationKeys = new Map<string, string>();
-  private readonly earlyWarningLastSent = new Map<string, string>();
-  constructor(now: Date = new Date(), options: { demoUsers?: boolean } = {}) {
+  readonly observationHashes = new Map<string, string>();
+  readonly violationKeys = new Map<string, string>();
+  readonly earlyWarningLastSent = new Map<string, string>();
+
+  /**
+   * Called after each change with the changed row's key. The persistence layer reads the row's
+   * current value from the maps (gone = deleted); append-only tables also pass the row itself.
+   */
+  onChange?: (table: Table, key: string, row?: unknown) => void;
+
+  constructor(now: Date = new Date(), options: { demoUsers?: boolean; seed?: boolean } = {}) {
     this.thresholds = { ...DEFAULT_THRESHOLDS };
     const demoUsers =
       options.demoUsers ??
       (process.env.NODE_ENV !== "production" || process.env.MARKISHA_DEMO_AUTH === "1");
-    this.seed(now, demoUsers);
+    if (options.seed !== false) this.seed(now, demoUsers);
+  }
+
+  private changed(table: Table, key: string, row?: unknown): void {
+    this.onChange?.(table, key, row);
   }
 
   private seed(now: Date, demoUsers: boolean): void {
@@ -451,6 +481,7 @@ export class MemoryStore {
     const before = this.snapshotForLot(block.lotId, now, staleAfterSeconds);
 
     this.observationHashes.set(batch.observation_id, hash);
+    this.changed("slot_observations", batch.observation_id, { cameraId, batch, hash });
     const observedMs = Date.parse(batch.observed_at);
     for (const slot of batch.slots) {
       const existing = this.slotStates.get(slot.slot_id);
@@ -461,10 +492,12 @@ export class MemoryStore {
           confidence: slot.confidence,
           observedAt: batch.observed_at,
         });
+        this.changed("slot_states", slot.slot_id);
       }
     }
     camera.lastSeenAt = latestWire(camera.lastSeenAt, batch.observed_at);
     camera.health = "online";
+    this.changed("cameras", camera.id);
 
     const after = this.snapshotForLot(block.lotId, now, staleAfterSeconds);
     if (after) this.recordOccupancy(after, batch.observed_at);
@@ -487,6 +520,7 @@ export class MemoryStore {
       eventId: input.eventId ?? null,
     };
     this.incidents.set(incident.id, incident);
+    this.changed("incidents", incident.id);
     return incident;
   }
 
@@ -502,7 +536,15 @@ export class MemoryStore {
       resolvedAt: null,
     };
     this.notifications.set(notification.id, notification);
+    this.changed("notifications", notification.id);
     return notification;
+  }
+
+  markDelivered(notificationId: string, at: string): void {
+    const notification = this.notifications.get(notificationId);
+    if (!notification) return;
+    notification.deliveredAt = at;
+    this.changed("notifications", notificationId);
   }
 
   officerOnDuty(lotId: string, at: Date): OfficerRecord | undefined {
@@ -538,6 +580,7 @@ export class MemoryStore {
 
   addEvent(event: EventRecord): EventRecord {
     this.events.set(event.id, event);
+    this.changed("events", event.id);
     return event;
   }
 
@@ -556,11 +599,14 @@ export class MemoryStore {
       );
     }
     if (patch.announce_from !== undefined) event.announceFrom = patch.announce_from;
+    this.changed("events", eventId);
     return event;
   }
 
   removeEvent(eventId: string): boolean {
-    return this.events.delete(eventId);
+    const removed = this.events.delete(eventId);
+    if (removed) this.changed("events", eventId);
+    return removed;
   }
 
   eventMode(now: Date, staleAfterSeconds: number): EventMode {
@@ -589,6 +635,7 @@ export class MemoryStore {
       status: snapshot.status,
       isPartial: snapshot.is_partial,
     });
+    this.changed("occupancy_history", key);
   }
 
   samplesForLot(lotId: string, fromMs: number, toMs: number): OccupancySample[] {
@@ -636,8 +683,12 @@ export class MemoryStore {
     if (notification.resolvedAt) return "conflict";
     if (notification.acknowledgedAt) return { ...notification };
     notification.acknowledgedAt = at;
+    this.changed("notifications", notificationId);
     const incident = this.incidents.get(notification.incidentId);
-    if (incident && incident.status === "open") incident.status = "acknowledged";
+    if (incident && incident.status === "open") {
+      incident.status = "acknowledged";
+      this.changed("incidents", incident.id);
+    }
     return { ...notification };
   }
 
@@ -650,6 +701,7 @@ export class MemoryStore {
     if (notification.resolvedAt) return { ...notification };
     if (!notification.acknowledgedAt) return "conflict";
     notification.resolvedAt = at;
+    this.changed("notifications", notificationId);
     const incident = this.incidents.get(notification.incidentId);
     if (incident) {
       incident.status = "resolved";
@@ -657,21 +709,30 @@ export class MemoryStore {
         this.photos.delete(incident.id);
         incident.photoRef = null;
       }
+      this.changed("incidents", incident.id);
     }
     return { ...notification };
   }
 
   rememberViolation(key: string, incidentId: string): void {
     this.violationKeys.set(key, incidentId);
+    this.changed("violation_keys", key, incidentId);
   }
 
   violationIncident(key: string): string | undefined {
     return this.violationKeys.get(key);
   }
 
+  /** Photos stay in memory only (RB-09: temporary, never in the database); the ref is stored. */
   savePhoto(incidentId: string, bytes: Buffer): string {
     this.photos.set(incidentId, bytes);
-    return `photos/${incidentId}.jpg`;
+    const ref = `photos/${incidentId}.jpg`;
+    const incident = this.incidents.get(incidentId);
+    if (incident) {
+      incident.photoRef = ref;
+      this.changed("incidents", incidentId);
+    }
+    return ref;
   }
 
   photo(incidentId: string): Buffer | undefined {
@@ -699,6 +760,7 @@ export class MemoryStore {
       isActive: lot.is_active,
     };
     this.lots.set(record.id, record);
+    this.changed("lots", record.id);
     return record;
   }
 
@@ -710,6 +772,7 @@ export class MemoryStore {
     if (patch.location !== undefined) lot.location = patch.location;
     if (patch.capacity_official !== undefined) lot.capacityOfficial = patch.capacity_official;
     if (patch.is_active !== undefined) lot.isActive = patch.is_active;
+    this.changed("lots", lotId);
     return lot;
   }
 
@@ -733,6 +796,7 @@ export class MemoryStore {
       return "conflict";
     }
     this.lots.delete(lotId);
+    this.changed("lots", lotId);
     return "ok";
   }
 
@@ -749,6 +813,7 @@ export class MemoryStore {
     }
     const block: BlockRecord = { id: input.id, lotId, name: input.name, cameraId };
     this.blocks.set(block.id, block);
+    this.changed("blocks", block.id);
     return block;
   }
 
@@ -766,6 +831,7 @@ export class MemoryStore {
       block.cameraId = patch.camera_id;
     }
     if (patch.name !== undefined) block.name = patch.name;
+    this.changed("blocks", blockId);
     return block;
   }
 
@@ -777,8 +843,11 @@ export class MemoryStore {
     for (const slot of this.slotsForBlock(blockId)) {
       this.slots.delete(slot.id);
       this.slotStates.delete(slot.id);
+      this.changed("slots", slot.id);
+      this.changed("slot_states", slot.id);
     }
     this.blocks.delete(blockId);
+    this.changed("blocks", blockId);
     return "ok";
   }
 
@@ -801,6 +870,8 @@ export class MemoryStore {
       if (!ids.has(slot.id)) {
         this.slots.delete(slot.id);
         this.slotStates.delete(slot.id);
+        this.changed("slots", slot.id);
+        this.changed("slot_states", slot.id);
       }
     }
 
@@ -812,7 +883,10 @@ export class MemoryStore {
       isReserved: input.is_reserved,
       reservedLabel: input.is_reserved ? (input.reserved_label ?? null) : null,
     }));
-    for (const slot of next) this.slots.set(slot.id, slot);
+    for (const slot of next) {
+      this.slots.set(slot.id, slot);
+      this.changed("slots", slot.id);
+    }
     return next;
   }
 
@@ -822,6 +896,7 @@ export class MemoryStore {
 
   putThresholds(next: Thresholds): Thresholds {
     Object.assign(this.thresholds, next);
+    this.changed("thresholds", "singleton");
     return { ...this.thresholds };
   }
 }
