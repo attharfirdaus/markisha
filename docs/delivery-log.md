@@ -14,9 +14,22 @@ reviewed pull request gets a row here, and every such ticket gets the `artifact`
 | SCRUM-23 | FE-PUB-02b public prediction integration | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web tests and production build, manual prediction flow |
 | SCRUM-24 | FE-ADM-03 analytics dashboard and violation recap | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web build, API incident and analytics endpoints, manual incidents page |
 | SCRUM-25 | FE-ADM-04 event management and event report | [#5](https://github.com/attharfirdaus/markisha/pull/5) | `87fa93a` | Merged | Web build, event rename through the dashboard saved to the API, public page reflected it |
+| SCRUM-6 | CV-01 YOLO26m ONNX vehicle detection pipeline | [#7](https://github.com/attharfirdaus/markisha/pull/7) | `d8c40e0` | Merged | 17 detector tests, web build, ADR 0003 |
+| SCRUM-7 | CV-02 slot polygon matching and 10 second debounce | [#7](https://github.com/attharfirdaus/markisha/pull/7) | `d8c40e0` | Merged | Same detector suite |
+| SCRUM-8 | CV-03 outside-marking tracking and violation reports | [#7](https://github.com/attharfirdaus/markisha/pull/7) | `d8c40e0` | Merged | Same detector suite |
 
 PR #5 merged to `main` as `d2868d5` on 2026-12-09. The feature commit is `87fa93a`, which includes
 the merge of `atthar-branch` and the API wiring. The documentation commit is `de07e1c`.
+
+PR #7 merged to `main` as `fb069cb` on 2026-12-10. The feature commit is `d8c40e0`. It adds the
+YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
+
+## In progress and remaining
+
+| Ticket | Scope | Pull request | State | Remaining |
+|---|---|---|---|---|
+| SCRUM-18 | CV-04 dashboard CCTV, MJPEG stream and demo camera playback landed | [#7](https://github.com/attharfirdaus/markisha/pull/7) | In progress | Explicit G1/G2 simulation and the low-confidence block marker for G2 |
+| SCRUM-19 | CV-TEST has 17 detector unit tests | [#7](https://github.com/attharfirdaus/markisha/pull/7) | To Do | U1/U2/G4 accuracy and occlusion evaluation, F1 per slot against the 0.80 target |
 
 ## Earlier deliveries
 
@@ -39,7 +52,7 @@ project = SCRUM AND labels = artifact ORDER BY key ASC
 Label convention:
 
 - `artifact` marks a ticket whose PR and verification are recorded here.
-- `pr-4` and `pr-5` link a ticket to its current pull request.
+- `pr-4`, `pr-5` and `pr-7` link a ticket to its pull request.
 
 ## When to add a row
 
