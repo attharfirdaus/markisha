@@ -35,32 +35,16 @@ export function bucketStart(ms: number, granularity: "hour" | "day"): number {
 }
 
 export function jakartaHour(ms: number): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(ms));
-  return Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  return new Date(ms + WIB_OFFSET_MS).getUTCHours();
 }
 
 export function jakartaWeekday(ms: number): number {
-  const name = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jakarta",
-    weekday: "short",
-  }).format(new Date(ms));
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(name);
+  return new Date(ms + WIB_OFFSET_MS).getUTCDay();
 }
 
 /** Jakarta calendar date as `YYYY-MM-DD`. */
 export function jakartaDate(ms: number): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(ms));
-  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return new Date(ms + WIB_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 /**
