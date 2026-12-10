@@ -99,6 +99,11 @@ The samples land in `deploy/samples/`. Start the detector only after the model a
 podman-compose --profile detector -f deploy/compose.yaml up -d detector
 ```
 
+To prepare one video without the default clips, add a camera entry to
+`services/detector/src/markisha_detector/demo/cameras.json`, put the file in
+`deploy/source-clips/`, and pass `--camera <camera-id>` to `prepare-samples` and `calibrate`.
+The demo page lists the camera by the block it is attached to.
+
 The detector pushes the committed demo slot polygons to the API on every start, then posts
 observations and violations. The CCTV overlay is available at `/admin/kamera` after logging in as
 `k3l` or `admin`.
