@@ -12,5 +12,4 @@ __pycache__/
 .DS_Store
 
 # Detector model and demo clips are large and licensed separately; fetched/prepared locally.
-services/detector/models/
-services/detector/samples/
+services/detector/samples/*-calibration.jpg

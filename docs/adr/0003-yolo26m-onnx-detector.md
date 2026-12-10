@@ -51,4 +51,6 @@ block cameras. The main accuracy problem in those clips is medium and distant ca
 - Slots that stay empty for the whole clip never appear in demo calibration; real bays should be drawn
   on the Kalibrasi page.
 - The web must share `MARKISHA_AUTH_SECRET` with the API for the stream proxy.
-- Model and clips are not committed; `fetch-model` and `prepare-samples` rebuild them locally.
+- The exported model (78 MB) and the cut demo clips (126 MB, open data) are committed so a fresh clone
+  can run the demo; `fetch-model` and `prepare-samples` rebuild them. Real ITB recordings must never
+  be committed: they show people and plates (N-04).
