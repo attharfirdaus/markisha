@@ -81,8 +81,8 @@ services:
       UV_CACHE_DIR: /tmp/uv-cache
       XDG_CACHE_HOME: /tmp/uv-cache
     volumes:
-      - ./models:/app/services/detector/models:Z
-      - ./samples:/app/services/detector/samples:Z
+      - ../services/detector/models:/app/services/detector/models:Z
+      - ../services/detector/samples:/app/services/detector/samples:Z
       - ./source-clips:/clips:ro,Z
       - ./cache/uv:/tmp/uv-cache:Z
     expose:
