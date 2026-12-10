@@ -258,29 +258,10 @@
 .demoPromoLink:hover {
   filter: brightness(1.08);
 }
-.demoPromoActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.demoPromoLink[data-variant="ghost"] {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-.demoPromoLink[data-variant="ghost"]:hover {
-  background: var(--surface-2);
-  filter: none;
-}
 
-.demoLiveBanner {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--event-bg);
-  border: 1px solid var(--event-border);
-  color: var(--event-text);
-  font-size: 14px;
-  line-height: 1.5;
+.liveBox {
+  display: grid;
+  gap: 10px;
 }
 
 .liveDemo {

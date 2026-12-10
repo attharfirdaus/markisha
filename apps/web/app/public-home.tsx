@@ -37,11 +37,10 @@ type Props = {
   events: PublicEvent[];
   predictions: Record<string, Prediction[]>;
   forecasts: Record<string, Forecast>;
-  demoLive: boolean;
   generatedAt: string;
 };
 
-export function PublicHome({ lots, eventMode, events, predictions, forecasts, demoLive, generatedAt }: Props) {
+export function PublicHome({ lots, eventMode, events, predictions, forecasts, generatedAt }: Props) {
   const now = useNow(5000);
   const online = useOnline();
   const router = useRouter();
@@ -83,12 +82,6 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, de
 
       <main className={s.main}>
         <ConnectionBanner state={connection} generatedAt={generatedAt} variant="public" />
-        {demoLive && (
-          <div className={s.demoLiveBanner} role="status">
-            <strong>Mode demo live.</strong> Kamera di setiap kartu adalah klip demo, bukan CCTV lokasi nyata. Hijau
-            kosong, merah terisi, kuning belum yakin.
-          </div>
-        )}
         {active.length > 0 && (
           <section aria-labelledby="event-active-title" className={s.section}>
             <h2 id="event-active-title" className="sr-only">
@@ -127,16 +120,11 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, de
           <div className={s.demoPromo}>
             <div>
               <strong>Cara kerja deteksinya?</strong>
-              <p>Lihat rekaman atau kamera demo live per area.</p>
+              <p>Buka kamera demo di kartu lot, atau lihat rekamannya.</p>
             </div>
-            <div className={s.demoPromoActions}>
-              <Link href="/?demo=live" className={s.demoPromoLink}>
-                Live per area
-              </Link>
-              <Link href="/demo" className={s.demoPromoLink} data-variant="ghost">
-                Rekaman
-              </Link>
-            </div>
+            <Link href="/demo" className={s.demoPromoLink}>
+              Lihat rekaman
+            </Link>
           </div>
 
           {allUnavailable && (
@@ -160,7 +148,6 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, de
                   isEventArea={eventLots.has(lot.lot_id)}
                   prediction={predictions[lot.lot_id]?.find((p) => p.eta_minutes === eta)}
                   forecast={forecasts[lot.lot_id]}
-                  demoLive={demoLive}
                   cameraId={DEMO_CAMERAS[lot.lot_id]}
                 />
               </li>
@@ -251,7 +238,6 @@ function LotCard({
   isEventArea,
   prediction,
   forecast,
-  demoLive,
   cameraId,
 }: {
   lot: LotSnapshot;
@@ -259,10 +245,10 @@ function LotCard({
   isEventArea: boolean;
   prediction: Prediction | undefined;
   forecast: Forecast | undefined;
-  demoLive: boolean;
   cameraId: string | undefined;
 }) {
   const [showForecast, setShowForecast] = useState(false);
+  const [showLive, setShowLive] = useState(false);
   const unavailable = lot.status === "unavailable";
   const updated = now === null ? (lot.updated_at ? `pukul ${clock(lot.updated_at)}` : "belum ada data") : relativeAgo(lot.updated_at, now);
   const titleId = `lot-${lot.lot_id}`;
@@ -281,13 +267,6 @@ function LotCard({
         </div>
         <StatusPill status={lot.status} />
       </div>
-
-      {demoLive && cameraId && (
-        <figure className={s.liveDemo}>
-          <img src={`/demo/live/${cameraId}`} alt={`Demo live ${lot.name}`} />
-          <figcaption>Demo live · klip, bukan CCTV produksi</figcaption>
-        </figure>
-      )}
 
       {unavailable ? (
         <div className={s.unavailable}>
@@ -321,6 +300,26 @@ function LotCard({
           )}
           {!lot.is_partial && prediction && <PredictionLine prediction={prediction} free={lot.free ?? 0} />}
         </>
+      )}
+
+      {cameraId && (
+        <div className={s.liveBox}>
+          <button
+            type="button"
+            className={s.forecastToggle}
+            aria-expanded={showLive}
+            onClick={() => setShowLive((value) => !value)}
+          >
+            {showLive ? "Tutup kamera live" : "Lihat kamera live"}
+            <IconChevron className={s.forecastChevron} data-open={showLive || undefined} />
+          </button>
+          {showLive && (
+            <figure className={s.liveDemo}>
+              <img src={`/demo/live/${cameraId}`} alt={`Demo live ${lot.name}`} />
+              <figcaption>Demo live · klip, bukan CCTV produksi</figcaption>
+            </figure>
+          )}
+        </div>
       )}
 
       {forecast && (

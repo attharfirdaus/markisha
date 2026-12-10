@@ -68,13 +68,11 @@ export default function DemoPage() {
         </section>
 
         <div className={s.ctaRow}>
-          <Link href="/?demo=live" className={s.cta}>
-            Buka live per area
-          </Link>
           <Link href="/" className={s.cta}>
-            Lihat ketersediaan slot
+            Buka halaman parkir
           </Link>
         </div>
+        <p className={s.hint}>Kamera demo live bisa dibuka dan ditutup per kartu di halaman parkir.</p>
       </main>
 
       <footer className={pub.footer}>
