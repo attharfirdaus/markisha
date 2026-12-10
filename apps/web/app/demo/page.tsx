@@ -63,9 +63,14 @@ export default function DemoPage() {
           </ul>
         </section>
 
-        <Link href="/" className={s.cta}>
-          Lihat ketersediaan slot sekarang
-        </Link>
+        <div className={s.ctaRow}>
+          <Link href="/?demo=live" className={s.cta}>
+            Buka live per area
+          </Link>
+          <Link href="/" className={s.cta}>
+            Lihat ketersediaan slot
+          </Link>
+        </div>
       </main>
 
       <footer className={pub.footer}>

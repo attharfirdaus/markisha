@@ -52,12 +52,24 @@ async function deliver(
   notification: NotificationRecord,
   message: TelegramOutbound,
 ): Promise<void> {
-  try {
-    await deps.telegram.send(message);
-    deps.store.markDelivered(notification.id, toWire(deps.now()));
-  } catch {
-    console.error(`Telegram delivery failed for notification ${notification.id}`);
+  // A single UPT K3L group receives outside-marking reports only. Lot-full and event warnings
+  // stay in the dashboard so the demo does not flood the group or hit Telegram rate limits.
+  if (process.env.TELEGRAM_CHAT_ID && message.kind !== "violation") return;
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await deps.telegram.send(message);
+      deps.store.markDelivered(notification.id, toWire(deps.now()));
+      return;
+    } catch (error) {
+      lastError = error;
+    }
   }
+  console.error(
+    `Telegram delivery failed for notification ${notification.id}:`,
+    lastError instanceof Error ? lastError.message : lastError,
+  );
 }
 
 async function notifyLotFull(

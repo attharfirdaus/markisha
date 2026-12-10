@@ -24,7 +24,7 @@ export function PublicDemoPlayer() {
       <video
         ref={video}
         className={s.video}
-        poster="/demo/aula-barat-poster.jpg"
+        poster="/demo/labtek-8-poster.jpg"
         controls
         playsInline
         preload="metadata"
@@ -38,7 +38,7 @@ export function PublicDemoPlayer() {
           setEnded(true);
         }}
       >
-        <source src="/demo/aula-barat-demo.mp4" type="video/mp4" />
+        <source src="/demo/labtek-8-demo.mp4" type="video/mp4" />
         Browser Anda tidak mendukung video.
       </video>
       <div className={s.controls}>

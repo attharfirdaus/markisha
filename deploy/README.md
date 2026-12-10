@@ -139,8 +139,9 @@ The API records every alert even without a bot. To deliver them to the UPT K3L g
    podman exec markisha-api node scripts/telegram-test.ts
    ```
 
-`TELEGRAM_CHAT_ID` is optional. When set, every alert goes to that group instead of the seeded
-officer chat ids. Leave it empty to use each officer's own `telegram_chat_id`.
+`TELEGRAM_CHAT_ID` is optional. When set, outside-marking violations go to that group. Lot-full and
+event warnings stay in the dashboard so the group is not flooded during the demo. Leave it empty to
+send every alert to each officer's own `telegram_chat_id`.
 
 The detector sends an outside-marking violation after `violation_minutes` (default 3). Lower it in
 `/admin/ambang` for a faster demo; the detector refreshes its config every 60 seconds. The violation

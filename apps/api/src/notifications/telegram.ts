@@ -50,7 +50,7 @@ export class TelegramBotAdapter implements TelegramAdapter {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(5_000),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) {
       const detail = await response.text();

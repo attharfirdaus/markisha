@@ -61,13 +61,21 @@ boxes for cars parked outside the markings.
 ## Public demo page
 
 `/demo` is a public page that plays a 16-second recording annotated by the same ONNX model. It is a
-fixed H.264 asset, not a live camera feed. The page says clearly that it is a simulation. The live
-detector stream stays behind the dashboard at `/admin/demo` and `/admin/kamera` for `upt_k3l` and
-`system_admin`. This keeps the public page free of live camera images while still showing how the
-detection works.
+fixed H.264 asset, not a live camera feed. The page says clearly that it is a simulation. The
+recording uses the Labtek VIII clip, which has 33 calibrated slots, so the free-slot count reflects
+the calibrated area instead of the four-slot Aula Barat clip.
 
-The recording is generated with `markisha-detector render-demo --camera cam-aula-barat-b1`, then
-transcoded to H.264 with ffmpeg. The source clip and model are committed under `services/detector/`.
+The recording is generated with
+`markisha-detector render-demo --camera cam-labtek-8-b1 --start 10 --end 26`, then transcoded to
+H.264 with ffmpeg. The source clip and model are committed under `services/detector/`.
+
+### Live demo per area
+
+`/?demo=live` adds the detector stream to each public lot card. It is a presentation mode, not the
+default public page. The route only accepts the four committed demo cameras through a hard-coded
+allowlist in `apps/web/lib/demo-cameras.ts`. Every card is labelled as a demo clip. The default
+public page and the campus screens remain camera-free. Remove the demo route or the allowlist before
+connecting production cameras.
 
 ## Limits
 
