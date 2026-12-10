@@ -61,24 +61,39 @@ podman-compose -f deploy/compose.yaml stop db
 
 The API accepts any Postgres 15+. The web and screens never talk to the database directly.
 
-## Fetch the detector model
+## Detector model and demo clips
+
+The ONNX model and the four demo clips are committed under
+`services/detector/models/yolo26m.onnx` and `services/detector/samples/`. The compose mounts those
+directories into the detector container, so a fresh clone can start the detector without an export
+step.
+
+```bash
+podman-compose --profile detector -f deploy/compose.yaml up -d detector
+```
+
+The detector pushes the committed demo slot polygons to the API on every start, then posts
+observations and violations. The CCTV overlay is available at `/admin/kamera` and `/admin/demo`
+after logging in as `k3l`.
+
+### Regenerate the model
+
+Only needed when the model changes. This downloads PyTorch and Ultralytics in a throwaway uv
+environment, so it can take 30 minutes or more.
 
 ```bash
 podman-compose --profile detector -f deploy/compose.yaml run --rm detector \
-  markisha-detector fetch-model
+  markisha-detector fetch-model --force
 ```
 
-This exports YOLO26m to `deploy/models/yolo26m.onnx`. It downloads PyTorch and Ultralytics in a
-throwaway uv environment, so the first run downloads several gigabytes and can take 30 minutes or
-more. The ONNX file is what the detector uses at runtime.
+The export writes `services/detector/models/yolo26m.onnx`. On a rootless Podman host the container
+runs as root, which maps to your host user. Do not set `user: 1000:1000`; that maps to a subuid and
+cannot write the bind mounts. The compose adds `:Z` to the mounts for SELinux.
 
-On a rootless Podman host the container runs as root, which maps to your host user. Do not set
-`user: 1000:1000`; that maps to a subuid and cannot write the bind mounts. The compose adds `:Z` to
-the model, sample and clip mounts for SELinux.
+### Regenerate the demo clips
 
-## Prepare the demo clips
-
-The detector reads these source files from `demo/cameras.json`.
+Only needed when the source clips change. The detector reads the source files listed in
+`demo/cameras.json`.
 
 ```text
 BLK-HDPTZ12 Security Camera Parkng Lot Surveillance Video.mp4
@@ -86,27 +101,17 @@ Security Camera Catches Parking Lot Incident.mp4
 videoplayback.mp4
 ```
 
-Copy them into `deploy/source-clips/`, then cut the sample spans.
+Copy them into `deploy/source-clips/`, then cut the sample spans into `services/detector/samples/`.
 
 ```bash
 podman-compose --profile detector -f deploy/compose.yaml run --rm detector \
   markisha-detector prepare-samples --src-dir /clips
 ```
 
-The samples land in `deploy/samples/`. Start the detector only after the model and samples exist.
-
-```bash
-podman-compose --profile detector -f deploy/compose.yaml up -d detector
-```
-
-To prepare one video without the default clips, add a camera entry to
+To prepare one new video without touching the committed clips, add a camera entry to
 `services/detector/src/markisha_detector/demo/cameras.json`, put the file in
 `deploy/source-clips/`, and pass `--camera <camera-id>` to `prepare-samples` and `calibrate`.
 The demo page lists the camera by the block it is attached to.
-
-The detector pushes the committed demo slot polygons to the API on every start, then posts
-observations and violations. The CCTV overlay is available at `/admin/kamera` after logging in as
-`k3l` or `admin`.
 
 ## Telegram alerts
 

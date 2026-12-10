@@ -17,12 +17,19 @@ reviewed pull request gets a row here, and every such ticket gets the `artifact`
 | SCRUM-6 | CV-01 YOLO26m ONNX vehicle detection pipeline | [#7](https://github.com/attharfirdaus/markisha/pull/7) | `d8c40e0` | Merged | 17 detector tests, web build, ADR 0003 |
 | SCRUM-7 | CV-02 slot polygon matching and 10 second debounce | [#7](https://github.com/attharfirdaus/markisha/pull/7) | `d8c40e0` | Merged | Same detector suite |
 | SCRUM-8 | CV-03 outside-marking tracking and violation reports | [#7](https://github.com/attharfirdaus/markisha/pull/7) | `d8c40e0` | Merged | Same detector suite |
+| SCRUM-21 | Hourly seasonal forecast, 28-day synthetic history and forecast chart | [#11](https://github.com/attharfirdaus/markisha/pull/11) | `ef2ac24` | Merged | 42 API tests, contracts validate/check, public and admin forecast pages verified |
+| SCRUM-18 | Demo page with the annotated detector stream, live count and forecast side panel | [#11](https://github.com/attharfirdaus/markisha/pull/11) | `ef2ac24` | Merged | 17 detector tests, demo stream loaded at 640x480, live counts on the public page |
+| — | Self-hosted Postgres deployment, Cloudflare Tunnel and rootless Podman detector fix | [#11](https://github.com/attharfirdaus/markisha/pull/11) | `ef2ac24` | Merged | HTTPS 200, tunnel connected, detector running from the committed model and clips |
 
 PR #5 merged to `main` as `d2868d5` on 2026-12-09. The feature commit is `87fa93a`, which includes
 the merge of `atthar-branch` and the API wiring. The documentation commit is `de07e1c`.
 
 PR #7 merged to `main` as `fb069cb` on 2026-12-10. The feature commit is `d8c40e0`. It adds the
 YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
+
+PR #11 merged to `main` as `ef2ac24` on 2026-12-10. It adds the local Postgres deployment, the
+Cloudflare Tunnel, the hourly seasonal forecast and the demo page. The detector now runs from the
+committed ONNX model and demo clips, so a fresh clone can start it without an export step.
 
 ## In progress and remaining
 
@@ -32,9 +39,8 @@ YOLO26m ONNX detector, demo calibration, the CCTV stream and the detector tests.
 | SCRUM-18 | Telegram group routing, photo proxy and action pages for outside-marking reports | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Configured for UPT K3L PARKIR ITB; test photo and action buttons delivered |
 | — | Grouped admin sidebar and simpler overview | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
 | SCRUM-21 | Forecast timezone lookup optimization for the 28-day history | [#14](https://github.com/attharfirdaus/markisha/pull/14) | In progress | Merge after review |
-| SCRUM-21 | Hourly seasonal forecast, 28-day synthetic history and forecast chart | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review; real camera history will replace the synthetic series |
-| SCRUM-18 | Demo page with the annotated detector stream, live count and forecast side panel | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | ONNX model export and the demo clip; verify the overlay on the supplied video |
-| — | Self-hosted Postgres deployment, Cloudflare Tunnel and rootless Podman detector fix | [#11](https://github.com/attharfirdaus/markisha/pull/11) | In progress | Merge after review |
+| SCRUM-18 | Add the team's own demo video and verify the overlay on it | — | In progress | Put the video in `deploy/source-clips`; add a camera entry, prepare the sample, calibrate and run |
+| — | Mount the committed detector model and samples in the compose | [#13](https://github.com/attharfirdaus/markisha/pull/13) | Merged | `bcca764` |
 | SCRUM-18 | CV-04 dashboard CCTV, MJPEG stream and demo camera playback landed | [#7](https://github.com/attharfirdaus/markisha/pull/7) | In progress | Explicit G1/G2 simulation and the low-confidence block marker for G2 |
 | SCRUM-19 | CV-TEST has 17 detector unit tests | [#7](https://github.com/attharfirdaus/markisha/pull/7) | To Do | U1/U2/G4 accuracy and occlusion evaluation, F1 per slot against the 0.80 target |
 
