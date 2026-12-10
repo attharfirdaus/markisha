@@ -67,10 +67,11 @@ markings.
 
 `/demo` is a public page that plays a 16-second recording annotated by the same ONNX model. It is a
 fixed H.264 asset, not a live camera feed. The page says clearly that it is a simulation. The
-recording uses the Aula Barat clip with 16 painted-bay polygons. The polygons follow the visible
-parking lines, not parked-car boxes, so empty bays are counted. The demo uses
-`slot_overlap_threshold` 0.3 because a car covers less of a painted bay than of a tight car box.
-Green means confidently empty, red occupied, yellow not sure.
+recording uses the Aula Barat clip with 12 painted-bay polygons: 10 top-row bays, the white car's
+bay, and the empty bay beside it. The polygons follow the visible parking lines, not parked-car
+boxes, so empty bays are counted. The demo uses `slot_overlap_threshold` 0.3 because a car covers
+less of a painted bay than of a tight car box. Green means confidently empty, red occupied, yellow
+not sure.
 
 The recording is generated with
 `markisha-detector render-demo --camera cam-aula-barat-b1 --start 0 --end 16 --threshold 0.3`, then
@@ -78,14 +79,16 @@ transcoded to H.264 with ffmpeg. The source clip and model are committed under `
 
 ### Live demo per area
 
-Each public lot card has a "Lihat kamera live" button. It opens only that card's demo stream, and the
-same button becomes "Tutup kamera live". The default public page and the campus screens remain
-camera-free; no camera loads until the visitor opens a card. The route only accepts the four committed
-demo cameras through a hard-coded allowlist in `apps/web/lib/demo-cameras.ts`. Remove the demo route
-or the allowlist before connecting production cameras.
+Each public lot card has a "Lihat kamera live" button only when its bays are calibrated. Aula Barat
+is the only calibrated demo, so it is the only card with a live camera. The other cards show a
+"bay area ini belum siap" note and no camera or slot overlay. The default public page and the campus
+screens remain camera-free. The route only accepts the four committed demo cameras through a
+hard-coded allowlist in `apps/web/lib/demo-cameras.ts`. Remove the demo route or the allowlist before
+connecting production cameras.
 
-The Aula Barat card uses the painted-bay polygons and `tiles: 2` for small far cars. The other demo
-cameras still use the auto-calibration car boxes.
+Only the Aula Barat card has painted-bay polygons. Its counts come from those bays. The other cards'
+counts still come from the car detector and should not be read as bay occupancy. Draw the real bays
+on the Kalibrasi page to enable their live camera and overlay.
 
 ## Limits
 

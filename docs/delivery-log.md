@@ -42,7 +42,8 @@ committed ONNX model and demo clips, so a fresh clone can start it without an ex
 |---|---|---|---|---|
 | SCRUM-18 | Telegram delivery retry, outside-marking filter and demo live per-area mode | [#15](https://github.com/attharfirdaus/markisha/pull/15) | Merged | `7bf2399` |
 | SCRUM-18 | Painted-bay calibration, tiled detection and uncertain-slot overlay | [#16](https://github.com/attharfirdaus/markisha/pull/16) | Merged | `80a00d2` |
-| SCRUM-18 | Per-card live camera open/close control | [#17](https://github.com/attharfirdaus/markisha/pull/17) | In progress | Merge after review |
+| SCRUM-18 | Per-card live camera open/close control | [#17](https://github.com/attharfirdaus/markisha/pull/17) | Merged | `6ff9eb2` |
+| SCRUM-18 | Honest per-area calibration status and one calibrated live camera | [#18](https://github.com/attharfirdaus/markisha/pull/18) | In progress | Merge after review |
 | SCRUM-18 | Add the team's own demo video and verify the overlay on it | — | In progress | Put the video in `deploy/source-clips`; add a camera entry, prepare the sample, calibrate and run |
 | SCRUM-18 | CV-04 dashboard CCTV, MJPEG stream and demo camera playback landed | [#7](https://github.com/attharfirdaus/markisha/pull/7) | In progress | Explicit G1/G2 simulation and the low-confidence block marker for G2 |
 | SCRUM-19 | CV-TEST has 17 detector unit tests | [#7](https://github.com/attharfirdaus/markisha/pull/7) | To Do | U1/U2/G4 accuracy and occlusion evaluation, F1 per slot against the 0.80 target |
