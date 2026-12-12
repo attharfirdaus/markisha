@@ -18,9 +18,9 @@ export default async function EditLotPage({ params }: { params: Promise<{ lotId:
     <>
       <div>
         <p className={s.crumb}>
-          <Link href="/admin/lot">Lot parkir</Link> / {lot.name}
+          <Link href="/admin/lot">Lot &amp; blok</Link> / {lot.name}
         </p>
-        <h1 className={s.h1}>Ubah {lot.name}</h1>
+        <h1 className={s.h1}>{lot.name}</h1>
       </div>
       <LotForm lot={lot} />
       <DeleteLot lot={lot} />

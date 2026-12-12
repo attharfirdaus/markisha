@@ -21,7 +21,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
     <>
       <div>
         <p className={s.crumb}>
-          <Link href="/admin/acara">Mode Acara</Link> / {event.name}
+          <Link href="/admin/acara">Acara</Link> / {event.name}
         </p>
         <h1 className={s.h1}>{event.name}</h1>
       </div>

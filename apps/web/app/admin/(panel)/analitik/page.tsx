@@ -5,7 +5,7 @@ import { requireUser } from "../../../../lib/admin/auth";
 import { DEFAULT_THRESHOLDS, getThresholds, listLots } from "../../../../lib/admin/store";
 import { dayMonth, duration, wibHour } from "../../../../lib/format";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { Forbidden, PageHead } from "../../ui";
 import { CountBars, HourHeatmap, LineChart } from "./charts";
 
 export const metadata: Metadata = { title: "Analitik" };
@@ -79,13 +79,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                 Notifikasi
               </th>
               <th scope="col" className={s.numCell}>
-                Median diterima (K1)
+                Median sampai diterima
               </th>
               <th scope="col" className={s.numCell}>
-                Median selesai (K5)
+                Median sampai selesai
               </th>
               <th scope="col" className={s.numCell}>
-                Median gerbang, acara (K10)
+                Median gerbang saat acara
               </th>
             </tr>
           </thead>
@@ -103,21 +103,18 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </table>
       </div>
       <p className={s.hint}>
-        K1: sejak kejadian sampai petugas menekan “diterima”. K5: dari diterima sampai “selesai”. “–” berarti belum ada data.{" "}
+        Diterima: sejak kejadian sampai petugas menekan “Diterima” (K1). Selesai: dari diterima sampai “Selesai” (K5). Gerbang: K10. “–” berarti belum ada data.{" "}
         <Link href={`/admin/pelanggaran?${query}`}>Lihat rekap pelanggaran</Link>
       </p>
     </section>
   );
 
   const head = (
-    <div className={s.pageHead}>
-      <div>
-        <h1 className={s.h1}>{full ? "Analitik okupansi" : "Waktu respons petugas"}</h1>
-        <p className={s.lead}>
-          Periode bawaan {t.review_period_days} hari terakhir (dapat diubah di Ambang). Jam dalam WIB.
-        </p>
-      </div>
-    </div>
+    <PageHead
+      eyebrow="Analitik"
+      title={full ? "Analitik" : "Waktu respons"}
+      lead={`Tanpa filter tanggal, data ${t.review_period_days} hari terakhir. Jam dalam WIB.`}
+    />
   );
 
   if (!full)
@@ -161,7 +158,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
       <div className={s.kpis}>
         <div className={s.kpi}>
-          <span className={s.kpiLabel}>Rata-rata okupansi jam kerja (07.00–17.00)</span>
+          <span className={s.kpiLabel}>Rata-rata terisi, 07.00–17.00</span>
           <strong className={`${s.kpiValue} num`}>{avgWork === null ? "–" : `${Math.round(avgWork)}%`}</strong>
         </div>
         <div className={s.kpi}>
@@ -170,18 +167,19 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           {peak !== null && <span className={`${s.kpiSub} num`}>rata-rata {Math.round(hourMeans[peak]!)}% terisi</span>}
         </div>
         <div className={s.kpi}>
-          <span className={s.kpiLabel}>Pelanggaran di luar marka (K8)</span>
+          <span className={s.kpiLabel}>Mobil di luar marka</span>
           <strong className={`${s.kpiValue} num`}>{totalViolations}</strong>
           <span className={`${s.kpiSub} num`}>{(totalViolations / Math.max(1, days.length)).toFixed(1)} per hari</span>
         </div>
         <div className={s.kpi}>
-          <span className={s.kpiLabel}>Median diterima petugas (K1)</span>
+          <span className={s.kpiLabel}>Median sampai diterima</span>
           <strong className={`${s.kpiValue} num`}>{duration(rt.overall.k1_median_ack_seconds)}</strong>
         </div>
         {k2 !== null && (
           <div className={s.kpi}>
-            <span className={s.kpiLabel}>Ketimpangan antarlot fakultas (K2, simpangan baku)</span>
+            <span className={s.kpiLabel}>Ketimpangan antarlot</span>
             <strong className={`${s.kpiValue} num`}>{k2.toFixed(1)} poin</strong>
+            <span className={s.kpiSub}>simpangan baku % terisi</span>
           </div>
         )}
       </div>
@@ -202,20 +200,20 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             })}
           />
         )}
-        <p className={s.hint}>Rata-rata 24 jam, termasuk malam. Lihat pola per jam untuk jam sibuk.</p>
+        <p className={s.hint}>Rata-rata 24 jam, termasuk malam. Jam sibuk ada di pola per jam.</p>
       </section>
 
       <section className={`${s.card} ${s.section}`} aria-labelledby="heat-title">
         <h2 id="heat-title" className={s.h2}>
-          Pola per jam (rata-rata % terisi)
+          Pola per jam
         </h2>
         <HourHeatmap rows={heat} peakHour={peak} />
-        <p className={s.hint}>Angka di sel = rata-rata % terisi; warna makin pekat makin penuh. Kolom bergaris tepi adalah jam puncak.</p>
+        <p className={s.hint}>Angka = rata-rata % terisi. Makin pekat makin penuh. Kolom bertepi = jam puncak.</p>
       </section>
 
       <section className={`${s.card} ${s.section}`} aria-labelledby="viol-title">
         <h2 id="viol-title" className={s.h2}>
-          Frekuensi pelanggaran per lot
+          Pelanggaran per lot
         </h2>
         <CountBars items={violations} unit="kejadian" />
       </section>

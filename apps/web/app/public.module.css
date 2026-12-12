@@ -1,61 +1,100 @@
-/* Driver web: mobile-first, single column; two lot columns from 960px. */
+/* Driver web (Cal.com design, DESIGN-public.md): mobile-first, single column; two lot columns from 960px. */
 .page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  --footer-bg: #101010;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 20px;
 }
 
 @media (min-width: 960px) {
-  .page {
-    max-width: 1040px;
-    padding-inline: 32px;
+  .container {
+    padding-inline: 40px;
   }
 }
 
-.header {
+/* Top nav: 64px, solid canvas, hairline under it; stays reachable while scrolling the lot list. */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.navInner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 0 20px;
+  gap: 8px 20px;
+  min-height: 64px;
+}
+
+.navLinks {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.navLink:hover {
+  color: var(--text);
+}
+.navLink[aria-current="page"] {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .brandRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
 }
 
 .logo {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--text);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary);
   color: var(--bg);
-  font-weight: 800;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
 }
 
 .brand {
-  font-size: 18px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
 }
 
-.tagline {
-  font-size: 14px;
-  color: var(--text-muted);
-}
 
 .live {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -64,25 +103,18 @@
   height: 8px;
   border-radius: 50%;
   background: var(--s-dark_green);
-  box-shadow: 0 0 0 0 rgb(21 128 61 / 0.5);
-  animation: pulse 2s var(--ease) infinite;
 }
 
-@keyframes pulse {
-  70% {
-    box-shadow: 0 0 0 8px rgb(21 128 61 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgb(21 128 61 / 0);
-  }
-}
 
 .main {
+  flex: 1;
   display: grid;
-  gap: 32px;
+  align-content: start;
+  gap: 72px;
+  padding-block: 40px 96px;
 }
 
-/* FE-PUB-03: stale feed. Dot stops pulsing and turns grey so "live" is never implied. */
+/* FE-PUB-03: stale feed. Dot turns grey so "live" is never implied. */
 .live[data-connection="lost"],
 .live[data-connection="offline"] {
   color: var(--notice-text);
@@ -91,29 +123,28 @@
 .live[data-connection="lost"] .liveDot,
 .live[data-connection="offline"] .liveDot {
   background: var(--text-muted);
-  box-shadow: none;
-  animation: none;
 }
 
 .emptyState {
   display: grid;
   gap: 12px;
   justify-items: start;
-  padding: 16px;
-  border: 1px dashed var(--border);
+  padding: 16px 20px;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--notice-bg);
+  color: var(--notice-text);
   line-height: 1.5;
 }
 
 .reload {
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 20px;
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--primary);
   color: var(--bg);
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -124,29 +155,32 @@
 
 .section {
   display: grid;
-  gap: 16px;
+  gap: 24px;
 }
 
 .sectionHead {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px 24px;
 }
 
 .h1 {
-  font-size: 24px;
-  font-weight: 750;
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  /* Cal Sans sets tight word spaces; tighter than this runs words together. */
   letter-spacing: -0.02em;
-  line-height: 1.2;
 }
 
 .h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
 }
 
 .muted {
@@ -159,105 +193,15 @@
   height: 18px;
 }
 
-/* ETA selector: native radios styled as a segmented control (keyboard + screen reader for free). */
-.eta {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: grid;
-  gap: 8px;
-}
 
-.etaLegend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
 
-.segmented {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 4px;
-  gap: 4px;
-  border-radius: 12px;
-  background: var(--surface-2);
-}
 
-.segment {
-  position: relative;
-}
 
-.segment input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  cursor: pointer;
-}
 
-.segment span {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  border-radius: 9px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-muted);
-  transition:
-    background-color 200ms var(--ease),
-    color 200ms var(--ease);
-}
 
-.segment input:checked + span {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
 
-.segment input:focus-visible + span {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
 
 /* Public demo link: the demo page is a recorded simulation, never a live camera feed. */
-.demoPromo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.demoPromo strong {
-  display: block;
-  font-size: 15px;
-}
-.demoPromo p {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-.demoPromoLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 650;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.demoPromoLink:hover {
-  filter: brightness(1.08);
-}
 
 .liveBox {
   display: grid;
@@ -291,6 +235,135 @@
   color: var(--text-muted);
 }
 
+/* Hero: 7/5 split on desktop. Left answers "how many", right ranks where to go. */
+.hero {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
+    padding-top: 24px;
+  }
+}
+
+.heroText {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.lead {
+  max-width: 52ch;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Cal.com hero mockup card: the product itself (live ranking), not an illustration. */
+.summaryCard {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+  overflow: hidden;
+}
+
+.summaryHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.summaryList {
+  display: grid;
+}
+
+.summaryList li + li {
+  border-top: 1px solid var(--border);
+}
+
+.summaryRow {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 20px;
+  color: var(--text);
+  text-decoration: none;
+}
+.summaryRow:hover {
+  background: var(--surface-2);
+}
+.summaryRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.summaryName {
+  display: grid;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.summaryFree {
+  display: grid;
+  justify-items: end;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.summarySub {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+.summaryFree .summarySub {
+  margin-top: 4px;
+}
+
+/* Calendar: heading left, schedule right (5/7) on desktop. */
+.split {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+  }
+}
+
+.splitLead {
+  margin-top: 8px;
+  max-width: 40ch;
+  color: var(--text-muted);
+}
+
+.calendarEmpty {
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
 /* Lot cards */
 .lotList {
   display: grid;
@@ -308,13 +381,12 @@
   height: 100%;
   display: grid;
   align-content: start;
-  gap: 14px;
-  padding: 18px 18px 14px 22px;
+  gap: 16px;
+  padding: 24px;
   border: 1px solid var(--border);
+  border-top: 4px solid var(--status);
   border-radius: var(--radius);
-  background:
-    linear-gradient(var(--status), var(--status)) left / 6px 100% no-repeat,
-    var(--surface);
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 
@@ -330,10 +402,11 @@
 }
 
 .cardTitle {
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  scroll-margin-top: 88px;
 }
 
 .cardMeta {
@@ -341,19 +414,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 2px;
-  font-size: 14px;
+  margin-top: 4px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
 .eventTag {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 2px 10px;
+  border-radius: 9999px;
   background: var(--event-bg);
   border: 1px solid var(--event-border);
   color: var(--event-text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .pill {
@@ -361,12 +434,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px 4px 8px;
-  border-radius: 999px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 9999px;
   background: var(--status);
   color: var(--on-status);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -389,27 +462,28 @@
 }
 
 .count {
-  font-size: 52px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(56px, 16vw, 72px);
+  font-weight: 600;
   line-height: 0.9;
-  letter-spacing: -0.04em;
+  letter-spacing: -2px;
 }
 
 .countUnit {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .countDetail {
   text-align: right;
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
 .bar {
   height: 8px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -535,8 +609,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -583,9 +658,10 @@ details[open] > .summary .chevron {
 }
 
 .legendBox {
-  padding: 4px 16px;
+  min-width: min(100%, 320px);
+  padding: 0 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
@@ -621,8 +697,8 @@ details[open] > .summary .chevron {
 
 .event {
   display: grid;
-  gap: 6px;
-  padding: 16px;
+  gap: 8px;
+  padding: 24px;
   border-radius: var(--radius);
   background: var(--event-bg);
   border: 1px solid var(--event-border);
@@ -638,15 +714,15 @@ details[open] > .summary .chevron {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .eventName {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
 }
 
 .eventTime {
@@ -684,8 +760,9 @@ details[open] > .summary .chevron {
   height: 28px;
   border-radius: 50%;
   background: var(--surface-2);
-  font-size: 14px;
-  font-weight: 700;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .altName {
@@ -720,22 +797,27 @@ details[open] > .summary .chevron {
 /* Calendar */
 .calendar {
   display: grid;
-  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.calendarItem:last-child {
+  border-bottom: 0;
 }
 
 .calendarItem {
   display: grid;
   gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
   font-size: 14px;
 }
 
 .calendarName {
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .calendarLots {
@@ -746,14 +828,64 @@ details[open] > .summary .chevron {
 }
 
 .footer {
+  margin-top: auto;
+  background: var(--footer-bg);
+  color: #a1a1aa;
+  font-size: 14px;
+}
+
+.footerInner {
+  display: grid;
+  gap: 32px;
+  padding-block: 56px calc(56px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 720px) {
+  .footerInner {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.footerBrand {
+  display: grid;
+  gap: 6px;
+  max-width: 52ch;
+}
+
+.footerName {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: #ffffff;
+}
+
+.footerNote {
   display: flex;
-  align-items: flex-start;
   gap: 8px;
-  margin-top: 40px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--text-muted);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.footerLinks {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #ffffff;
+  text-decoration: none;
+}
+.footerLinks a:hover {
+  text-decoration: underline;
+}
+
+.footer :focus-visible {
+  outline-color: #60a5fa;
 }
 
 /* Status colour tokens per element, set by data-status. */
@@ -780,4 +912,9 @@ details[open] > .summary .chevron {
 .page [data-status="unavailable"] {
   --status: var(--s-unavailable);
   --on-status: var(--on-unavailable);
+}
+
+/* Dark theme: the page floor is already #101010, so the closing band steps up one surface. */
+:global(:root[data-theme="dark"]) .page {
+  --footer-bg: #1a1a1a;
 }

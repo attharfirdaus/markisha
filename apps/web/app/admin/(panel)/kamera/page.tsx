@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireUser } from "../../../../lib/admin/auth";
 import { DETECTOR_STREAM_BASE } from "../../../../lib/api";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { PageHead, Forbidden } from "../../ui";
 
 export const metadata: Metadata = { title: "Kamera" };
 export const dynamic = "force-dynamic";
@@ -22,17 +22,26 @@ export default async function CameraPage() {
   const cameras = await liveCameras();
   return (
     <>
-      <div>
-        <h1 className={s.h1}>Kamera</h1>
-        <p className={s.lead}>
-          Tayangan detector: kotak hijau slot kosong, merah slot terisi, kuning slot yang modelnya belum yakin, oranye mobil di zona larangan parkir beserta lama berhentinya.
-          Gambar kamera hanya tampil di sini, tidak di web publik maupun layar.
-        </p>
-      </div>
+      <PageHead
+        eyebrow="Parkir"
+        title="Kamera"
+        lead="Tayangan langsung dari detector. Gambar kamera hanya tampil di sini, tidak di web publik atau layar."
+        facts={cameras ? [{ label: "Kamera mengirim gambar", value: cameras.length }] : undefined}
+      />
+      <ul className={s.legendInline} aria-label="Arti warna kotak">
+        <li data-tone="free">Hijau: slot kosong</li>
+        <li data-tone="occupied">Merah: slot terisi</li>
+        <li data-tone="uncertain">Kuning: model belum yakin</li>
+        <li data-tone="violation">Oranye: mobil di zona larangan, dengan lama berhenti</li>
+      </ul>
       {cameras === null ? (
-        <p className={s.card}>Detector belum berjalan. Jalankan <code>uv run markisha-detector run</code> di <code>services/detector</code>.</p>
+        <p className={s.card}>
+          <strong>Detector tidak terhubung.</strong> Jalankan <code>uv run markisha-detector run</code> di <code>services/detector</code>, lalu muat ulang halaman ini.
+        </p>
       ) : cameras.length === 0 ? (
-        <p className={s.card}>Detector berjalan, tetapi belum ada kamera yang mengirim gambar.</p>
+        <p className={s.card}>
+          <strong>Belum ada gambar.</strong> Detector berjalan, tetapi belum ada kamera yang mengirim frame. Periksa daftar kamera di <code>demo/cameras.json</code>.
+        </p>
       ) : (
         <div className={s.cctv}>
           {cameras.map((id) => (

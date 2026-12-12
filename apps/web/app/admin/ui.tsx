@@ -64,3 +64,39 @@ export function Forbidden({ roles, only = ["upt_k3l"] }: { roles: Role[]; only?:
     </div>
   );
 }
+
+/** Page header: section eyebrow, title, one-line lead, actions on the right, optional facts row. */
+export function PageHead({
+  eyebrow,
+  title,
+  lead,
+  actions,
+  facts,
+}: {
+  eyebrow?: string;
+  title: ReactNode;
+  lead?: ReactNode;
+  actions?: ReactNode;
+  facts?: { label: string; value: ReactNode }[];
+}) {
+  return (
+    <header className={s.pageHead}>
+      <div className={s.pageHeadText}>
+        {eyebrow && <p className={s.crumb}>{eyebrow}</p>}
+        <h1 className={s.h1}>{title}</h1>
+        {lead && <p className={s.lead}>{lead}</p>}
+      </div>
+      {actions && <div className={s.actions}>{actions}</div>}
+      {facts && facts.length > 0 && (
+        <dl className={s.facts}>
+          {facts.map((f) => (
+            <div key={f.label} className={s.fact}>
+              <dt>{f.label}</dt>
+              <dd className="num">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </header>
+  );
+}

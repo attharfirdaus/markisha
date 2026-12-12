@@ -3,9 +3,9 @@ import Link from "next/link";
 import { requireUser } from "../../../../lib/admin/auth";
 import { listBlocks, listLots } from "../../../../lib/admin/store";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { PageHead, Forbidden } from "../../ui";
 
-export const metadata: Metadata = { title: "Lot parkir" };
+export const metadata: Metadata = { title: "Lot & blok" };
 
 const KIND_LABEL = { faculty_lot: "Lot fakultas", event_pocket: "Kantong acara" } as const;
 
@@ -18,15 +18,21 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <div className={s.pageHead}>
-        <div>
-          <h1 className={s.h1}>Lot parkir</h1>
-          <p className={s.lead}>Kapasitas resmi dari daftar UPT K3L. Lot nonaktif tidak tampil di web publik dan layar kampus.</p>
-        </div>
-        <Link href="/admin/lot/baru" className={s.btn}>
-          Tambah lot
-        </Link>
-      </div>
+      <PageHead
+        eyebrow="Parkir"
+        title="Lot & blok"
+        lead="Kapasitas resmi tiap lot. Lot nonaktif disembunyikan dari web publik dan layar kampus."
+        actions={
+          <Link href="/admin/lot/baru" className={s.btn}>
+            Tambah lot
+          </Link>
+        }
+        facts={[
+          { label: "Lot aktif", value: `${lots.filter((l) => l.is_active).length} / ${lots.length}` },
+          { label: "Kapasitas resmi", value: `${lots.reduce((n, l) => n + l.capacity_official, 0)} slot` },
+          { label: "Blok kamera", value: blockCounts.reduce((n, c) => n + c, 0) },
+        ]}
+      />
 
       {(disimpan || dihapus) && (
         <p className={s.success} role="status">
@@ -38,13 +44,13 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
         <table className={s.table}>
           <thead>
             <tr>
-              <th scope="col">Nama</th>
+              <th scope="col">Lot</th>
               <th scope="col">Jenis</th>
               <th scope="col" className={s.numCell}>
-                Kapasitas resmi
+                Kapasitas
               </th>
               <th scope="col" className={s.numCell}>
-                Blok kamera
+                Blok
               </th>
               <th scope="col">Status</th>
               <th scope="col">

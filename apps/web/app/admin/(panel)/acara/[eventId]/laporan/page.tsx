@@ -33,9 +33,9 @@ export default async function EventReportPage({ params }: { params: Promise<{ ev
     <div className={s.pageHead}>
       <div>
         <p className={s.crumb}>
-          <Link href="/admin/acara">Mode Acara</Link> / {event.name}
+          <Link href="/admin/acara">Acara</Link> / {event.name}
         </p>
-        <h1 className={s.h1}>Laporan acara: {event.name}</h1>
+        <h1 className={s.h1}>Laporan {event.name}</h1>
         <p className={`${s.lead} num`}>{eventRange(event.starts_at, event.ends_at)}</p>
       </div>
       {r.ok && <PrintButton />}

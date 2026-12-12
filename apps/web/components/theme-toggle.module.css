@@ -1,0 +1,79 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.toggle:hover {
+  color: var(--text);
+}
+.toggle:disabled {
+  cursor: default;
+}
+
+/* Square track and thumb, matching the kit's hard geometry; position and fill both carry the state. */
+.track {
+  display: inline-flex;
+  width: 40px;
+  height: 22px;
+  padding: 2px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+}
+.thumb {
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  transition: transform 200ms var(--ease);
+}
+.toggle[aria-checked="true"] .track {
+  background: currentColor;
+}
+.toggle[aria-checked="true"] .thumb {
+  background: var(--bg);
+  transform: translateX(18px);
+}
+
+/* Driver pages (Cal.com design): pill switch. */
+:global(:root:has([data-design="cal"])) .track {
+  border-radius: 9999px;
+}
+:global(:root:has([data-design="cal"])) .thumb {
+  border-radius: 50%;
+}
+:global(:root:has([data-design="cal"])) .toggle {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Narrow driver nav: the switch keeps its accessible name, the visible label goes. */
+@media (max-width: 480px) {
+  :global(:root:has([data-design="cal"])) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Dashboard (Sentry design): UI label in Rubik, not the code face. */
+:global(:root:has([data-design="sentry"])) .toggle {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+}
+:global(:root:has([data-design="sentry"])) .track {
+  border-radius: 9999px;
+}
+:global(:root:has([data-design="sentry"])) .thumb {
+  border-radius: 50%;
+}

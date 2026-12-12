@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireUser } from "../../../../lib/admin/auth";
 import { listBlocks, listLots, listSlots } from "../../../../lib/admin/store";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { PageHead, Forbidden } from "../../ui";
 
 export const metadata: Metadata = { title: "Kalibrasi slot" };
 
@@ -20,10 +20,16 @@ export default async function CalibrationIndex() {
   ).flat();
   return (
     <>
-      <div>
-        <h1 className={s.h1}>Kalibrasi slot</h1>
-        <p className={s.lead}>Gambar poligon tiap slot di atas tangkapan kamera blok. Poligon dipakai detector untuk mencocokkan mobil dengan slot (RB-03).</p>
-      </div>
+      <PageHead
+        eyebrow="Parkir"
+        title="Kalibrasi slot"
+        lead="Gambar batas tiap slot di atas frame kamera. Detector memakai batas ini untuk menentukan slot mana yang terisi."
+        facts={[
+          { label: "Blok siap", value: `${rows.filter((r) => r.n > 0).length} / ${rows.length}` },
+          { label: "Total slot", value: rows.reduce((n, r) => n + r.n, 0) },
+          { label: "Tanpa kamera", value: rows.filter((r) => !r.b.camera_id).length },
+        ]}
+      />
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
@@ -49,11 +55,11 @@ export default async function CalibrationIndex() {
                       <br />
                       <span className={s.mono}>{b.id}</span>
                     </td>
-                    <td>{b.camera_id ? <span className={s.mono}>{b.camera_id}</span> : <span className={s.badge}>Belum ada kamera</span>}</td>
-                    <td className={`${s.numCell} num`}>{n === 0 ? <span className={s.badge}>Belum</span> : n}</td>
+                    <td>{b.camera_id ? <span className={s.mono}>{b.camera_id}</span> : <span className={s.badge}>Tanpa kamera</span>}</td>
+                    <td className={`${s.numCell} num`}>{n === 0 ? <span className={s.badge}>Belum digambar</span> : n}</td>
                     <td className={s.numCell}>
                       <Link href={`/admin/kalibrasi/${b.id}`} className={`${s.btnGhost} ${s.btnSmall}`} aria-label={`Kalibrasi ${lot.name} ${b.name}`}>
-                        {n === 0 ? "Mulai kalibrasi" : "Ubah poligon"}
+                        {n === 0 ? "Gambar slot" : "Ubah slot"}
                       </Link>
                     </td>
                   </tr>

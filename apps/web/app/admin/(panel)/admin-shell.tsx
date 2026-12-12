@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { IconChevron } from "../../../components/icons";
+import { ThemeToggle } from "../../../components/theme-toggle";
 import type { Role } from "../../../lib/admin/store";
 import { logout } from "../actions";
 import s from "../admin.module.css";
@@ -57,8 +58,11 @@ export function AdminShell({
     items: group.items.filter((item) => !item.roles || item.roles.some((role) => user.roles.includes(role))),
   })).filter((group) => group.items.length > 0);
 
+  // Breadcrumb for the top bar: group and page of the active nav item.
+  const here = groups.flatMap((g) => g.items.map((item) => ({ group: g.label, ...item }))).find((i) => active(i.href));
+
   return (
-    <div className={s.shell}>
+    <div className={s.shell} data-design="sentry">
       <aside className={s.sidebar} data-open={open || undefined}>
         <div className={s.sidebarHead}>
           <Link href="/admin" className={s.brand} onClick={close}>
@@ -102,35 +106,45 @@ export function AdminShell({
           ))}
         </nav>
 
-        <div className={s.sidebarFoot}>
-          <a href="/" target="_blank" rel="noreferrer" className={s.navLink}>
-            Lihat web publik
-          </a>
-          <div className={s.userBox}>
-            <strong>{user.username}</strong>
-            <span>{user.roleLabel}</span>
-          </div>
-          <form action={logout}>
-            <button type="submit" className={`${s.btnGhost} ${s.btnSmall}`}>
-              Keluar
-            </button>
-          </form>
-        </div>
+        <a href="/" target="_blank" rel="noreferrer" className={s.navLink}>
+          Lihat web publik
+        </a>
       </aside>
 
       {open && <button type="button" className={s.backdrop} aria-label="Tutup menu" onClick={close} />}
 
       <div className={s.main}>
-        <header className={s.mobileBar}>
-          <Link href="/admin" className={s.brand}>
-            <span className={s.logo} aria-hidden="true">
-              M
-            </span>
-            <span>Markisha</span>
-          </Link>
+        <header className={s.topbar}>
           <button type="button" className={s.menuButton} onClick={() => setOpen(true)} aria-expanded={open}>
             Menu
           </button>
+          <p className={s.trail}>
+            <Link href="/admin">Markisha</Link>
+            {here && (
+              <>
+                {here.group !== here.label && (
+                  <>
+                    <span aria-hidden="true">/</span>
+                    <span>{here.group}</span>
+                  </>
+                )}
+                <span aria-hidden="true">/</span>
+                <span className={s.trailHere}>{here.label}</span>
+              </>
+            )}
+          </p>
+          <div className={s.topbarSide}>
+            <ThemeToggle className={s.themeToggle} />
+            <div className={s.userBox}>
+              <strong>{user.username}</strong>
+              <span>{user.roleLabel}</span>
+            </div>
+            <form action={logout}>
+              <button type="submit" className={`${s.btnGhost} ${s.btnSmall}`}>
+                Keluar
+              </button>
+            </form>
+          </div>
         </header>
         <main className={s.content}>{children}</main>
       </div>

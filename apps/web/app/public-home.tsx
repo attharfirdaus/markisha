@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConnectionBanner } from "../components/connection-banner";
@@ -11,13 +10,12 @@ import {
   IconChevron,
   IconClock,
   IconPin,
-  IconShield,
   IconTrend,
   StatusMeter,
 } from "../components/icons";
 import { clock, daysUntil, eventRange, relativeAgo } from "../lib/format";
 import {
-  ETA_OPTIONS,
+  ETA_MINUTES,
   type EventMode,
   type Forecast,
   type LotSnapshot,
@@ -27,9 +25,12 @@ import {
 import { CALIBRATED_DEMO_LOTS, DEMO_CAMERAS } from "../lib/demo-cameras";
 import { STATUS, STATUS_ORDER, STATUS_RANGE, connectionState, freshView, type LotStatus } from "../lib/status";
 import { useAutoRefresh, useNow, useOnline } from "../lib/use-live";
+import { PublicFooter, PublicNav } from "./public-chrome";
 import s from "./public.module.css";
 
 const REFRESH_MS = 30_000;
+// Predictions are shown for one fixed arrival time (F-12).
+const eta = ETA_MINUTES;
 
 type Props = {
   lots: LotSnapshot[];
@@ -45,7 +46,6 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
   const online = useOnline();
   const router = useRouter();
   useAutoRefresh(REFRESH_MS);
-  const [eta, setEta] = useState<number>(10);
   const connection = connectionState(generatedAt, now, online);
   const views = lots.map((raw) => freshView(raw, now));
   // Event alternatives carry server counts; hide them once the lot itself goes stale (RB-07).
@@ -62,25 +62,22 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
     .filter((e) => now === null || Date.parse(e.ends_at) > now)
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 
-  return (
-    <div className={s.page}>
-      <header className={s.header}>
-        <div className={s.brandRow}>
-          <span className={s.logo} aria-hidden="true">
-            M
-          </span>
-          <div>
-            <p className={s.brand}>Markisha</p>
-            <p className={s.tagline}>Parkir mobil fakultas · ITB Ganesha</p>
-          </div>
-        </div>
-        <p className={s.live} aria-live="polite" data-connection={connection}>
-          <span className={s.liveDot} aria-hidden="true" />
-          {connection === "live" ? "Diperbarui" : "Terakhir diperbarui"} {now === null ? `pukul ${clock(generatedAt)}` : relativeAgo(generatedAt, now)}
-        </p>
-      </header>
+  // Quick answer for the hero card: fresh lots first, most free slots first; stale lots last (RB-07).
+  const ranked = [...views].sort((a, b) => {
+    if ((a.status === "unavailable") !== (b.status === "unavailable")) return a.status === "unavailable" ? 1 : -1;
+    return (b.free ?? 0) - (a.free ?? 0);
+  });
+  const fresh = views.filter((l) => l.status !== "unavailable");
+  const totalFree = fresh.reduce((sum, l) => sum + (l.free ?? 0), 0);
+  const updated = `${connection === "live" ? "Diperbarui" : "Terakhir diperbarui"} ${
+    now === null ? `pukul ${clock(generatedAt)}` : relativeAgo(generatedAt, now)
+  }`;
 
-      <main className={s.main}>
+  return (
+    <div className={s.page} data-design="cal">
+      <PublicNav current="slots" />
+
+      <main className={`${s.container} ${s.main}`}>
         <ConnectionBanner state={connection} generatedAt={generatedAt} variant="public" />
         {active.length > 0 && (
           <section aria-labelledby="event-active-title" className={s.section}>
@@ -95,49 +92,86 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
           </section>
         )}
 
-        <section aria-labelledby="lots-title" className={s.section}>
-          <div className={s.sectionHead}>
+        <section aria-labelledby="lots-title" className={s.hero}>
+          <div className={s.heroText}>
+            <p className={s.live} aria-live="polite" data-connection={connection}>
+              <span className={s.liveDot} aria-hidden="true" />
+              {updated}
+            </p>
             <h1 id="lots-title" className={s.h1}>
               Slot kosong sekarang
             </h1>
+            <p className={`${s.lead} num`}>
+              {allUnavailable
+                ? "Semua lokasi sedang tanpa data terbaru."
+                : `${totalFree} slot kosong di ${fresh.length} dari ${views.length} lot parkir fakultas ITB Ganesha.`}
+            </p>
+
+
+            {allUnavailable && (
+              <div className={s.emptyState} role="status">
+                <p>Halaman memuat ulang otomatis tiap 30 detik, atau muat ulang sekarang.</p>
+                <button type="button" className={s.reload} onClick={() => router.refresh()}>
+                  Muat ulang
+                </button>
+              </div>
+            )}
           </div>
 
-          <fieldset className={s.eta}>
-            <legend className={s.etaLegend}>
-              <IconTrend className={s.inlineIcon} />
-              Perkiraan saat saya tiba dalam
-            </legend>
-            <div className={s.segmented}>
-              {ETA_OPTIONS.map((m) => (
-                <label key={m} className={s.segment}>
-                  <input type="radio" name="eta" value={m} checked={eta === m} onChange={() => setEta(m)} />
-                  <span className="num">{m} menit</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className={s.demoPromo}>
-            <div>
-              <strong>Cara kerja deteksinya?</strong>
-              <p>Buka kamera demo di kartu lot, atau lihat rekamannya.</p>
-            </div>
-            <Link href="/demo" className={s.demoPromoLink}>
-              Lihat rekaman
-            </Link>
+          <div className={s.summaryCard}>
+            <p className={s.summaryHead}>
+              <span>Urut slot kosong terbanyak</span>
+              <span className="num">tiba {eta} mnt</span>
+            </p>
+            <ol className={s.summaryList}>
+              {ranked.map((lot) => {
+                const gone = lot.status === "unavailable";
+                const p = predictions[lot.lot_id]?.find((x) => x.eta_minutes === eta);
+                return (
+                  <li key={lot.lot_id}>
+                    <a href={`#lot-${lot.lot_id}`} className={s.summaryRow} data-status={lot.status}>
+                      <StatusMeter status={lot.status} className={s.altMeter} data-status={lot.status} />
+                      <span className={s.summaryName}>
+                        {lot.name}
+                        <span className={s.summarySub}>{STATUS[lot.status].label}</span>
+                      </span>
+                      <span className={`${s.summaryFree} num`}>
+                        {gone ? "–" : lot.free}
+                        <span className={s.summarySub}>
+                          {gone ? "tanpa data" : p && !lot.is_partial ? `≈ ${p.predicted_free} saat tiba` : "kosong"}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
+        </section>
 
-          {allUnavailable && (
-            <div className={s.emptyState} role="status">
-              <p>
-                <strong>Semua lokasi sedang tanpa data terbaru.</strong> Halaman memuat ulang otomatis tiap 30 detik, atau
-                muat ulang sekarang.
+        <section aria-labelledby="detail-title" className={s.section}>
+          <div className={s.sectionHead}>
+            <h2 id="detail-title" className={s.h2}>
+              Detail per lot
+            </h2>
+            <details className={s.legendBox}>
+              <summary className={s.summary}>
+                Arti warna status
+                <IconChevron className={s.chevron} />
+              </summary>
+              <ul className={s.legendList}>
+                {STATUS_ORDER.map((st) => (
+                  <li key={st} className={s.legendRow}>
+                    <StatusPill status={st} />
+                    <span className={`${s.muted} num`}>{STATUS_RANGE[st]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className={s.legendNote}>
+                Persentase dihitung dari slot umum yang datanya segar. Slot khusus pimpinan tidak dihitung.
               </p>
-              <button type="button" className={s.reload} onClick={() => router.refresh()}>
-                Muat ulang
-              </button>
-            </div>
-          )}
+            </details>
+          </div>
 
           <ul className={s.lotList}>
             {views.map((lot) => (
@@ -155,24 +189,6 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
               </li>
             ))}
           </ul>
-
-          <details className={s.legendBox}>
-            <summary className={s.summary}>
-              Arti warna status
-              <IconChevron className={s.chevron} />
-            </summary>
-            <ul className={s.legendList}>
-              {STATUS_ORDER.map((st) => (
-                <li key={st} className={s.legendRow}>
-                  <StatusPill status={st} />
-                  <span className={`${s.muted} num`}>{STATUS_RANGE[st]}</span>
-                </li>
-              ))}
-            </ul>
-            <p className={s.legendNote}>
-              Persentase dihitung dari slot umum yang datanya segar. Slot khusus pimpinan tidak dihitung.
-            </p>
-          </details>
         </section>
 
         {announced.length > 0 && (
@@ -188,13 +204,16 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
           </section>
         )}
 
-        <section aria-labelledby="calendar-title" className={s.section}>
-          <h2 id="calendar-title" className={s.h2}>
-            <IconCalendar className={s.inlineIcon} />
-            Kalender acara
-          </h2>
+        <section aria-labelledby="calendar-title" className={s.split}>
+          <div>
+            <h2 id="calendar-title" className={s.h2}>
+              <IconCalendar className={s.inlineIcon} />
+              Kalender acara
+            </h2>
+            <p className={s.splitLead}>Acara kampus yang menjadikan lot tertentu area acara, beserta parkir alternatifnya.</p>
+          </div>
           {upcoming.length === 0 ? (
-            <p className={s.muted}>Belum ada acara terjadwal.</p>
+            <p className={s.calendarEmpty}>Belum ada acara terjadwal.</p>
           ) : (
             <ol className={s.calendar}>
               {upcoming.map((e) => (
@@ -217,10 +236,7 @@ export function PublicHome({ lots, eventMode, events, predictions, forecasts, ge
         </section>
       </main>
 
-      <footer className={s.footer}>
-        <IconShield className={s.inlineIcon} />
-        <p>Halaman ini tidak menampilkan gambar kamera, dan sistem tidak membaca pelat nomor.</p>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }
