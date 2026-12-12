@@ -5,7 +5,7 @@ import { listLots } from "../../../../lib/admin/store";
 import { apiGet } from "../../../../lib/api";
 import { longDate, wibHour } from "../../../../lib/format";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { Forbidden, PageHead } from "../../ui";
 
 export const metadata: Metadata = { title: "Prediksi" };
 export const dynamic = "force-dynamic";
@@ -63,15 +63,11 @@ export default async function ForecastPage({
 
   return (
     <>
-      <div className={s.pageHead}>
-        <div>
-          <h1 className={s.h1}>Prediksi ketersediaan</h1>
-          <p className={s.lead}>
-            Model musiman memakai rata-rata jam dan hari yang sama selama periode tinjauan. Angka adalah perkiraan,
-            bukan jaminan. Jam dalam WIB.
-          </p>
-        </div>
-      </div>
+      <PageHead
+        eyebrow="Analitik"
+        title="Prediksi"
+        lead="Perkiraan slot kosong dari rata-rata jam dan hari yang sama di masa lalu. Perkiraan, bukan jaminan. Jam dalam WIB."
+      />
 
       <form className={`${s.card} ${s.filters} ${s.noPrint}`} method="get">
         <div className={s.field}>
@@ -112,12 +108,12 @@ export default async function ForecastPage({
           <span className={`${s.kpiSub} num`}>{selected.name}</span>
         </div>
         <div className={s.kpi}>
-          <span className={s.kpiLabel}>Perkiraan paling ramai</span>
+          <span className={s.kpiLabel}>Paling ramai</span>
           <strong className={`${s.kpiValue} num`}>{peak ? hh(wibHour(peak.at)) : "–"}</strong>
           {peak && <span className={`${s.kpiSub} num`}>{Math.round(peak.predicted_occupancy_pct)}% terisi</span>}
         </div>
         <div className={s.kpi}>
-          <span className={s.kpiLabel}>Perkiraan paling lega</span>
+          <span className={s.kpiLabel}>Paling lega</span>
           <strong className={`${s.kpiValue} num`}>{empty ? hh(wibHour(empty.at)) : "–"}</strong>
           {empty && <span className={`${s.kpiSub} num`}>{empty.predicted_free} slot kosong</span>}
         </div>
@@ -130,7 +126,7 @@ export default async function ForecastPage({
         {forecast ? (
           <ForecastChart forecast={forecast} currentFree={snapshot?.free ?? null} />
         ) : (
-          <p className={s.hint}>Prediksi untuk lot ini belum tersedia.</p>
+          <p className={s.hint}>Belum ada prediksi untuk lot ini. Prediksi muncul setelah ada riwayat okupansi beberapa hari.</p>
         )}
       </section>
 
@@ -171,7 +167,7 @@ export default async function ForecastPage({
           </table>
         </div>
         <p className={s.hint}>
-          Angka adalah perkiraan jumlah slot kosong. Rentang dan rincian tiap jam ada di grafik di atas.
+          Angka = perkiraan slot kosong. Rentang tiap jam ada di grafik.
         </p>
       </section>
     </>

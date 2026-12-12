@@ -16,9 +16,10 @@ export default async function NewEventPage() {
     <>
       <div>
         <p className={s.crumb}>
-          <Link href="/admin/acara">Mode Acara</Link> / Daftarkan
+          <Link href="/admin/acara">Acara</Link> / Baru
         </p>
-        <h1 className={s.h1}>Daftarkan acara (H-{t.event_announce_days_before})</h1>
+        <h1 className={s.h1}>Daftarkan acara</h1>
+        <p className={s.lead}>Daftarkan paling lambat H-{t.event_announce_days_before} agar pengumuman sempat tayang di web publik dan layar kampus.</p>
       </div>
       <EventForm lots={lots} announceDays={t.event_announce_days_before} leadMinutes={t.event_mode_lead_minutes} />
     </>

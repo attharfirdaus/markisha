@@ -13,14 +13,13 @@ function page(title: string, body: string, status = 200): Response {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Markisha</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f6f8fb; color: #0f172a; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { width: min(420px, 100%); padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 0.06); }
   .logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #0f172a; color: #fff; font-weight: 800; margin-bottom: 16px; }
   h1 { margin: 0 0 8px; font-size: 22px; }
   p { margin: 0 0 18px; color: #475569; line-height: 1.5; }
-  a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #1d4ed8; color: #fff; font-weight: 600; text-decoration: none; }
-  @media (prefers-color-scheme: dark) { body { background: #0b1120; color: #f1f5f9; } main { background: #111827; border-color: #1f2a3d; } p { color: #94a3b8; } a { background: #93c5fd; color: #0b1120; } .logo { background: #f1f5f9; color: #0b1120; } }
+  a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #005691; color: #fff; font-weight: 600; text-decoration: none; }
 </style>
 </head>
 <body>

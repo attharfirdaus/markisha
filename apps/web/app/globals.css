@@ -1,20 +1,33 @@
-/* Design tokens. Status colours are the RB-05 contract buckets; each `--on-*` pair is >= 4.5:1. */
+/* Design tokens: "Construtivismo de Dados Dinâmicos" kit (DESIGN.md). Status colours stay the RB-05
+   contract buckets; each `--on-*` pair is >= 4.5:1. Text on primary is white (7.7:1), not the kit's
+   #20B2AA (2.9:1).
+   Type: the kit asks for "tipografia sans-serif técnica". Archivo is a grotesque from the poster lineage with a
+   width axis, so one family gives condensed display (headings, the free-slot count) and a readable body.
+   Roboto Mono is kept for what the kit reserves it for: metadata and technical values (ids, times, units). */
 :root {
-  --font: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Roboto Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: var(--font);
+  /* Condensed width for display text; headings set their own size and weight. */
+  --display-stretch: 75%;
+  /* Structural rule under page titles: the kit's "geometry as hierarchy". */
+  --rule: 4px solid var(--text);
+  /* Navigation surface stays blue in both themes (kit: navigation on the primary surface). */
+  --nav-bg: #005691;
 
-  --bg: #f6f8fb;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --border: #e2e8f0;
-  --primary: #1d4ed8;
-  --focus: #2563eb;
-  --notice-bg: #fef3c7;
-  --notice-text: #78350f;
-  --event-bg: #eef2ff;
-  --event-border: #c7d2fe;
-  --event-text: #312e81;
+  --surface-2: #ecf0f1;
+  --text: #2c3e50;
+  --text-muted: #5d6d7e;
+  --border: #dde3e6;
+  --primary: #005691;
+  --focus: #8a2be2;
+  --notice-bg: #fff7cc;
+  --notice-text: #5c4a00;
+  --event-bg: #eef1f4;
+  --event-border: #c5ced8;
+  --event-text: #2c3e50;
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
   --ok: #166534;
@@ -33,35 +46,152 @@
   --s-unavailable: #475569;
   --on-unavailable: #ffffff;
 
-  --radius: 14px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 1px rgb(15 23 42 / 0.04);
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --radius: 8px;
+  --radius-sm: 4px;
+  --shadow: 0 2px 12px rgb(0 0 0 / 0.06);
+  --ease: cubic-bezier(0, 0, 0.2, 1);
 
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1120;
-    --surface: #111827;
-    --surface-2: #1e293b;
-    --text: #f1f5f9;
-    --text-muted: #94a3b8;
-    --border: #1f2a3d;
-    --primary: #93c5fd;
-    --focus: #60a5fa;
-    --notice-bg: #3b2a06;
-    --notice-text: #fde68a;
-    --event-bg: #1e1b4b;
-    --event-border: #3730a3;
-    --event-text: #e0e7ff;
-    --danger: #fca5a5;
-    --danger-bg: #3b0d0d;
-    --ok: #86efac;
-    --ok-bg: #052e16;
-    --shadow: none;
-  }
+/* Dark theme, set on <html data-theme> by the inline script in app/layout.tsx (stored choice, else system).
+   Built from the kit's Cinza Escuro #2C3E50 ("dark surface, primary background"). Primary turns light so text
+   on it can stay var(--bg); unavailable grey is lifted to keep 3:1 against the dark card. All pairs >= 4.5:1. */
+:root[data-theme="dark"] {
+  --bg: #1a2632;
+  --surface: #22313f;
+  --surface-2: #2c3e50;
+  --text: #ecf0f1;
+  --text-muted: #b3bfc9;
+  --border: #3a4f63;
+  --primary: #6cb4ee;
+  --focus: #c39bf5;
+  --notice-bg: #3a3005;
+  --notice-text: #ffe27a;
+  --event-bg: #243646;
+  --event-border: #4a6378;
+  --event-text: #dce6ee;
+  --danger: #ff9b8f;
+  --danger-bg: #3a1717;
+  --ok: #86e0a3;
+  --ok-bg: #10301d;
+  --s-unavailable: #8a99a8;
+  --on-unavailable: #111a22;
+  --nav-bg: #0e3a5c;
+  --shadow: none;
+
+  color-scheme: dark;
+}
+
+/* Driver pages (/ and /demo) use the Cal.com design from getdesign.md (DESIGN-public.md). Scoped on :root so the body background follows too. */
+:root:has([data-design="cal"]) {
+  --font: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cal Sans", var(--font);
+  --font-mono: var(--font);
+  --display-stretch: 100%;
+  --rule: 1px solid var(--border);
+
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f5f5;
+  --text: #111111;
+  --text-muted: #636b78;
+  --border: #e5e7eb;
+  --primary: #111111;
+  --focus: #3b82f6;
+  --notice-bg: #fef3c7;
+  --notice-text: #78350f;
+  --event-bg: #eff6ff;
+  --event-border: #bfdbfe;
+  --event-text: #1e40af;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --ok: #047857;
+  --ok-bg: #ecfdf5;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+/* The source is light-only; dark is derived from its own dark surfaces, with white as the primary. */
+:root[data-theme="dark"]:has([data-design="cal"]) {
+  --bg: #101010;
+  --surface: #1a1a1a;
+  --surface-2: #242424;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --border: #2e2e2e;
+  --primary: #ffffff;
+  --focus: #60a5fa;
+  --notice-bg: #3a3005;
+  --notice-text: #ffe27a;
+  --event-bg: #172033;
+  --event-border: #1e3a8a;
+  --event-text: #bfdbfe;
+  --danger: #ff9b8f;
+  --danger-bg: #3a1717;
+  --ok: #86e0a3;
+  --ok-bg: #10301d;
+  --shadow: none;
+}
+
+/* Dashboard (/admin) uses the Sentry design from getdesign.md (DESIGN-admin.md): violet ink, Rubik UI
+   text, Archivo standing in for the proprietary display face, Monaco for IDs and code. */
+:root:has([data-design="sentry"]) {
+  --font: "Rubik Variable", -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-display: "Archivo Variable", var(--font);
+  --display-stretch: 87.5%;
+  --font-mono: Monaco, Menlo, "Ubuntu Mono", monospace;
+  --rule: 1px solid var(--border);
+  --nav-bg: #1f1633;
+
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --text: #1f1633;
+  --text-muted: #5f5873;
+  --border: #e5e7eb;
+  --border-input: #cfcfdb;
+  --primary: #150f23;
+  --focus: #3b82f6;
+  --accent: #c2ef4e;
+  --on-accent: #1f1633;
+  --notice-bg: #fff7cc;
+  --notice-text: #5c4a00;
+  --event-bg: #efedf7;
+  --event-border: #cfcfdb;
+  --event-text: #422082;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --ok: #047857;
+  --ok-bg: #ecfdf5;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: none;
+}
+/* Sentry's own dark polarity: night floor, ink-violet cards, violet hairlines, white primary. */
+:root[data-theme="dark"]:has([data-design="sentry"]) {
+  --nav-bg: #150f23;
+  --bg: #150f23;
+  --surface: #1f1633;
+  --surface-2: #2a2142;
+  --text: #ffffff;
+  --text-muted: #bdb8c0;
+  --border: #362d59;
+  --border-input: #4a3f70;
+  --primary: #ffffff;
+  --focus: #9dc1f5;
+  --notice-bg: #3a3005;
+  --notice-text: #ffe27a;
+  --event-bg: #2a2142;
+  --event-border: #4a3f70;
+  --event-text: #d9d2f5;
+  --danger: #ff9b8f;
+  --danger-bg: #3a1717;
+  --ok: #86e0a3;
+  --ok-bg: #10301d;
+  --shadow: none;
 }
 
 *,
@@ -78,10 +208,9 @@ body {
   margin: 0;
   font-family: var(--font);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
   background: var(--bg);
   color: var(--text);
-  font-feature-settings: "cv11", "ss01";
 }
 
 h1,
@@ -99,8 +228,18 @@ ol {
   list-style: none;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -110,6 +249,8 @@ ol {
 
 .sr-only {
   position: absolute;
+  /* Pin to the containing block; at its static spot inside a scrolled table it widened the page. */
+  left: 0;
   width: 1px;
   height: 1px;
   padding: 0;

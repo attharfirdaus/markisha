@@ -1,5 +1,5 @@
 /* Chart roles. Categorical slots 1-4 and the blue sequential ramp from the validated reference palette;
-   dark steps are selected for the dark surface (#111827), not flipped. */
+   dark steps are selected for the dark surface, not flipped. */
 .figure,
 .heat,
 .bars {
@@ -12,21 +12,16 @@
   --seq-on-lo: #0f172a;
   --seq-on-hi: #ffffff;
 }
-@media (prefers-color-scheme: dark) {
-  .figure,
-  .heat,
-  .bars {
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --seq-lo: #172033;
-    --seq-hi: #84b9f3;
-    --seq-on-lo: #f1f5f9;
-    --seq-on-hi: #0b1120;
-  }
+:root[data-theme="dark"] :is(.figure, .heat, .bars) {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --seq-lo: #2a3a4a;
+  --seq-hi: #84b9f3;
+  --seq-on-lo: #ecf0f1;
+  --seq-on-hi: #111a22;
 }
-
 .figure [data-slot="1"] { --c: var(--series-1); }
 .figure [data-slot="2"] { --c: var(--series-2); }
 .figure [data-slot="3"] { --c: var(--series-3); }

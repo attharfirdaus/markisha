@@ -3,6 +3,7 @@ import { requireUser } from "../../../lib/admin/auth";
 import { getThresholds, listBlocks, listLots, listSlots } from "../../../lib/admin/store";
 import { listEvents, phaseOf } from "../../../lib/events";
 import s from "../admin.module.css";
+import { PageHead } from "../ui";
 
 export default async function AdminHome() {
   const { user } = await requireUser();
@@ -20,97 +21,99 @@ export default async function AdminHome() {
   const upcoming = t ? events.filter((event) => phaseOf(event, now, t.event_mode_lead_minutes) !== "past") : [];
   const running = t ? upcoming.filter((event) => phaseOf(event, now, t.event_mode_lead_minutes) === "active") : [];
   const activeLots = lots.filter((lot) => lot.is_active).length;
+  const noCamera = blocks.filter((block) => !block.camera_id).length;
+
+  // What K3L should act on today, most urgent first. Empty list = nothing to do.
+  const todo: { text: string; href: string; action: string }[] = [];
+  if (configure && t) {
+    for (const event of running)
+      todo.push({ text: `${event.name} sedang berlangsung. Kantong terdampak tampil sebagai Area acara.`, href: `/admin/acara/${event.id}`, action: "Buka acara" });
+    if (uncalibrated > 0)
+      todo.push({ text: `${uncalibrated} blok belum punya poligon slot, jadi belum dihitung.`, href: "/admin/kalibrasi", action: "Kalibrasi" });
+    if (noCamera > 0)
+      todo.push({ text: `${noCamera} blok belum terhubung ke kamera.`, href: "/admin/lot", action: "Atur lot" });
+  }
 
   return (
     <>
-      <div className={s.pageHead}>
-        <div>
-          <h1 className={s.h1}>Halo, {user.username}</h1>
-          <p className={s.lead}>
-            {configure ? "Ringkasan parkir, acara, dan demo deteksi." : "Rekap notifikasi dan waktu respons petugas."}
-          </p>
-        </div>
-      </div>
+      <PageHead
+        title="Ringkasan"
+        lead={configure ? "Yang perlu ditangani hari ini, lalu kondisi sistem." : "Rekap kejadian dan seberapa cepat petugas merespons."}
+        facts={
+          configure && t
+            ? [
+                { label: "Lot aktif", value: `${activeLots} / ${lots.length}` },
+                { label: "Blok terpantau", value: `${calibrated} / ${blocks.length}` },
+                { label: "Acara mendatang", value: upcoming.length },
+                { label: "Data basi setelah", value: `${t.stale_after_seconds} dtk` },
+              ]
+            : undefined
+        }
+      />
 
-      {!monitor && <p className={s.lead}>Laporan berkala untuk peran Anda belum tersedia di dashboard ini.</p>}
+      {configure && t && (
+        <section className={s.section} aria-labelledby="todo-title">
+          <h2 id="todo-title" className={s.h2}>
+            Perlu tindakan
+          </h2>
+          {todo.length === 0 ? (
+            <p className={`${s.card} ${s.hint}`}>Tidak ada yang perlu ditangani. Semua blok terkalibrasi dan terhubung ke kamera.</p>
+          ) : (
+            <ul className={s.todo}>
+              {todo.map((item) => (
+                <li key={item.text} className={s.todoItem}>
+                  <span>{item.text}</span>
+                  <Link href={item.href} className={`${s.btnGhost} ${s.btnSmall}`}>
+                    {item.action}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
-      <div className={s.tiles}>
-        {monitor && (
-          <>
+      {!monitor && <p className={s.card}>Belum ada laporan untuk peran Anda di dashboard ini.</p>}
+
+      {monitor && (
+        <section className={s.section} aria-labelledby="go-title">
+          <h2 id="go-title" className={s.h2}>
+            Buka
+          </h2>
+          <div className={s.tiles}>
             {configure && (
               <Link href="/admin/prediksi" className={s.tile}>
-                <strong>Prediksi ketersediaan</strong>
-                <span>Perkiraan slot kosong per jam untuk tiap lot</span>
+                <strong>Prediksi</strong>
+                <span>Slot kosong per jam untuk tiap lot.</span>
               </Link>
             )}
             <Link href="/admin/pelanggaran" className={s.tile}>
-              <strong>Rekap pelanggaran</strong>
-              <span>Kejadian di luar marka, lot penuh, dan statusnya</span>
+              <strong>Pelanggaran</strong>
+              <span>Mobil di luar marka dan lot penuh, beserta statusnya.</span>
             </Link>
-            {!configure && (
-              <Link href="/admin/analitik" className={s.tile}>
-                <strong>Waktu respons petugas</strong>
-                <span>Median diterima dan selesai per lot (K1, K5)</span>
-              </Link>
+            <Link href="/admin/analitik" className={s.tile}>
+              <strong>{configure ? "Analitik" : "Waktu respons"}</strong>
+              <span>{configure ? "Okupansi, jam puncak, dan waktu respons petugas." : "Median sampai diterima dan sampai selesai per lot."}</span>
+            </Link>
+            {configure && t && (
+              <>
+                <Link href="/admin/acara" className={s.tile}>
+                  <strong>Acara</strong>
+                  <span className="num">
+                    {running.length > 0
+                      ? `Berlangsung: ${running.map((event) => event.name).join(", ")}`
+                      : upcoming.length > 0
+                        ? `${upcoming.length} acara terjadwal`
+                        : "Belum ada acara terjadwal."}
+                  </span>
+                </Link>
+                <Link href="/admin/demo" className={s.tile}>
+                  <strong>Demo</strong>
+                  <span>Video kamera dengan kotak slot dan hitungan langsung.</span>
+                </Link>
+              </>
             )}
-          </>
-        )}
-        {configure && t && (
-          <>
-            <Link href="/admin/acara" className={s.tile}>
-              <strong>Mode Acara</strong>
-              <span className="num">
-                {running.length > 0
-                  ? `Aktif: ${running.map((event) => event.name).join(", ")}`
-                  : upcoming.length > 0
-                    ? `${upcoming.length} acara akan datang`
-                    : "Belum ada acara terjadwal"}
-              </span>
-            </Link>
-            <Link href="/admin/lot" className={s.tile}>
-              <strong>Lot parkir</strong>
-              <span className="num">
-                {activeLots} aktif dari {lots.length} lot
-              </span>
-            </Link>
-            <Link href="/admin/demo" className={s.tile}>
-              <strong>Demo parkir</strong>
-              <span>Putar video kamera dengan kotak slot dan angka langsung</span>
-            </Link>
-          </>
-        )}
-      </div>
-
-      {configure && t && (
-        <section className={s.card} aria-labelledby="status-title">
-          <h2 id="status-title" className={s.h2}>
-            Status sistem
-          </h2>
-          <div className={s.statusGrid}>
-            <div className={s.statusItem}>
-              <span className={s.kpiLabel}>Kalibrasi slot</span>
-              <strong className={s.statusValue}>
-                {uncalibrated === 0 ? "Semua blok siap" : `${uncalibrated} blok belum`}
-              </strong>
-            </div>
-            <div className={s.statusItem}>
-              <span className={s.kpiLabel}>Blok terpantau</span>
-              <strong className={`${s.statusValue} num`}>
-                {calibrated} dari {blocks.length}
-              </strong>
-            </div>
-            <div className={s.statusItem}>
-              <span className={s.kpiLabel}>Ambang overlap</span>
-              <strong className={`${s.statusValue} num`}>{t.slot_overlap_threshold}</strong>
-            </div>
-            <div className={s.statusItem}>
-              <span className={s.kpiLabel}>Data basi</span>
-              <strong className={`${s.statusValue} num`}>{t.stale_after_seconds} detik</strong>
-            </div>
           </div>
-          <p className={s.hint}>
-            <Link href="/admin/ambang">Ubah ambang</Link> · <Link href="/admin/kalibrasi">Kalibrasi slot</Link>
-          </p>
         </section>
       )}
     </>

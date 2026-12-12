@@ -1,9 +1,10 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { requireUser } from "../../../../lib/admin/auth";
 import { listBlocks, listLots } from "../../../../lib/admin/store";
 import { apiGet, DETECTOR_STREAM_BASE } from "../../../../lib/api";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { Forbidden, PageHead } from "../../ui";
 import { DemoPlayer } from "./demo-player";
 
 export const metadata: Metadata = { title: "Demo" };
@@ -65,14 +66,9 @@ export default async function DemoPage({
   if (!selected) {
     return (
       <>
-        <div className={s.pageHead}>
-          <div>
-            <h1 className={s.h1}>Demo parkir</h1>
-            <p className={s.lead}>Belum ada kamera yang terhubung ke blok parkir.</p>
-          </div>
-        </div>
+        <PageHead eyebrow="Lainnya" title="Demo" lead="Belum ada blok yang terhubung ke kamera." />
         <p className={s.card}>
-          Tambahkan kamera ke blok di halaman Lot, lalu jalankan detector dengan klip demo.
+          Hubungkan kamera ke blok di <Link href="/admin/lot">Lot &amp; blok</Link>, lalu jalankan detector dengan klip demo.
         </p>
       </>
     );
@@ -80,15 +76,11 @@ export default async function DemoPage({
 
   return (
     <>
-      <div className={s.pageHead}>
-        <div>
-          <h1 className={s.h1}>Demo parkir</h1>
-          <p className={s.lead}>
-            Pilih kamera, lalu jalankan demo. Video menampilkan kotak hijau untuk slot kosong, merah untuk slot
-            terisi, dan oranye untuk mobil di luar marka. Angka slot dan prediksi per jam ada di sampingnya.
-          </p>
-        </div>
-      </div>
+      <PageHead
+        eyebrow="Lainnya"
+        title="Demo"
+        lead="Putar video kamera dengan kotak slot dari detector. Hijau kosong, merah terisi, oranye mobil di luar marka."
+      />
 
       <form className={`${s.card} ${s.filters} ${s.noPrint}`} method="get">
         <div className={s.field}>
@@ -111,7 +103,7 @@ export default async function DemoPage({
 
       {cameras === null && (
         <p className={s.card}>
-          Detector belum berjalan. Jalankan profile detector di server, lalu muat ulang halaman ini.
+          Detector tidak terhubung. Jalankan detector di server, lalu muat ulang halaman ini.
         </p>
       )}
 

@@ -15,28 +15,28 @@ const GROUPS: { title: string; fields: [Key, Meta][] }[] = [
   {
     title: "Deteksi slot",
     fields: [
-      ["slot_overlap_threshold", { label: "Ambang overlap mobil–slot", unit: "rasio", hint: "RB-03. Slot terisi bila overlap kotak mobil dengan poligon ≥ nilai ini (0–1)." }],
-      ["slot_debounce_seconds", { label: "Debounce perubahan slot", unit: "detik", hint: "RB-04. Perubahan harus bertahan selama ini sebelum diumumkan." }],
-      ["camera_heartbeat_seconds", { label: "Interval heartbeat kamera", unit: "detik", hint: "Harus jauh di bawah batas data basi." }],
-      ["stale_after_seconds", { label: "Batas data basi", unit: "detik", hint: "RB-07. Lebih lama dari ini, lot tampil “Data tidak tersedia”." }],
+      ["slot_overlap_threshold", { label: "Slot terisi jika tumpang tindih minimal", unit: "rasio 0–1", hint: "Bagian slot yang harus tertutup kotak mobil." }],
+      ["slot_debounce_seconds", { label: "Tunggu sebelum status slot berubah", unit: "detik", hint: "Mencegah status berkedip saat mobil lewat." }],
+      ["camera_heartbeat_seconds", { label: "Kamera melapor tiap", unit: "detik", hint: "Harus jauh lebih pendek dari batas data basi." }],
+      ["stale_after_seconds", { label: "Data dianggap basi setelah", unit: "detik", hint: "Setelah itu lot tampil “Data tidak tersedia” di web publik." }],
     ],
   },
   {
     title: "Pelanggaran",
-    fields: [["violation_minutes", { label: "Parkir di luar slot", unit: "menit", hint: "RB-06. Mobil tanpa slot dianggap pelanggaran setelah selama ini." }]],
+    fields: [["violation_minutes", { label: "Mobil di luar marka dilaporkan setelah", unit: "menit", hint: "Mobil yang berhenti lebih singkat tidak dihitung." }]],
   },
   {
     title: "Mode Acara",
     fields: [
-      ["event_warning_pct", { label: "Peringatan dini kantong", unit: "%", hint: "RB-14. Okupansi kantong acara yang memicu pesan ke petugas." }],
-      ["event_warning_cooldown_minutes", { label: "Jeda antar-peringatan", unit: "menit", hint: "RB-15. Maksimal satu peringatan per kantong per jeda ini." }],
-      ["event_announce_days_before", { label: "Umumkan acara", unit: "hari sebelumnya", hint: "RB-12. Acara tampil di web publik sejak H-sekian." }],
-      ["event_mode_lead_minutes", { label: "Mode Acara mulai", unit: "menit sebelum acara", hint: "§5.3. Kantong ditandai “Area acara” sejak waktu ini." }],
+      ["event_warning_pct", { label: "Beri tahu petugas saat kantong terisi", unit: "%", hint: "Berlaku untuk kantong acara selama Mode Acara." }],
+      ["event_warning_cooldown_minutes", { label: "Jeda antarperingatan", unit: "menit", hint: "Paling banyak satu peringatan per kantong dalam jeda ini." }],
+      ["event_announce_days_before", { label: "Umumkan acara", unit: "hari sebelumnya", hint: "Acara mulai tampil di web publik dan layar kampus." }],
+      ["event_mode_lead_minutes", { label: "Mode Acara mulai", unit: "menit sebelum acara", hint: "Sejak saat itu kantong terdampak tampil sebagai “Area acara”." }],
     ],
   },
   {
     title: "Laporan",
-    fields: [["review_period_days", { label: "Periode tinjauan bawaan", unit: "hari", hint: "§5.2 Modul C. Rentang bawaan dashboard laporan." }]],
+    fields: [["review_period_days", { label: "Rentang laporan bawaan", unit: "hari", hint: "Dipakai Analitik dan Pelanggaran saat filter tanggal kosong." }]],
   },
 ];
 
@@ -63,7 +63,7 @@ export function ThresholdsForm({ current }: { current: Thresholds }) {
       {GROUPS.map((g) => (
         <fieldset key={g.title} className={s.fieldset}>
           <legend className={s.legend}>{g.title}</legend>
-          <div className={s.grid2}>
+          <div className={s.settings}>
             {g.fields.map(([key, meta]) => {
               const p = PROPS[key];
               const int = p.type === "integer";
@@ -95,7 +95,7 @@ export function ThresholdsForm({ current }: { current: Thresholds }) {
 
       <div className={s.actions}>
         <button type="submit" className={s.btn} disabled={pending}>
-          {pending ? "Menyimpan…" : "Simpan ambang"}
+          {pending ? "Menyimpan…" : "Simpan"}
         </button>
         <button
           type="submit"

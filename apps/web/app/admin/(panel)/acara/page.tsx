@@ -5,12 +5,12 @@ import { getThresholds, listLots } from "../../../../lib/admin/store";
 import { listEvents, phaseOf, type Phase } from "../../../../lib/events";
 import { eventRange } from "../../../../lib/format";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { Forbidden, PageHead } from "../../ui";
 
-export const metadata: Metadata = { title: "Mode Acara" };
+export const metadata: Metadata = { title: "Acara" };
 
 const PHASE: Record<Phase, { label: string; tone?: string }> = {
-  active: { label: "Mode Acara aktif", tone: "active" },
+  active: { label: "Berlangsung", tone: "active" },
   announced: { label: "Diumumkan", tone: "event" },
   scheduled: { label: "Terjadwal" },
   past: { label: "Selesai", tone: "past" },
@@ -31,22 +31,26 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <div className={s.pageHead}>
-        <div>
-          <h1 className={s.h1}>Mode Acara</h1>
-          <p className={s.lead}>
-            Daftarkan acara paling lambat H-{t.event_announce_days_before}. Pengumuman tayang di web dan layar sejak tanggal pengumuman; pada hari H,
-            kantong terdampak berlabel “Area acara” mulai {t.event_mode_lead_minutes / 60} jam sebelum acara.
-          </p>
-        </div>
-        <Link href="/admin/acara/baru" className={s.btn}>
-          Daftarkan acara
-        </Link>
-      </div>
+      <PageHead
+        eyebrow="Operasional"
+        title="Acara"
+        lead={`Pengumuman tayang H-${t.event_announce_days_before}. Pada hari H, kantong terdampak menjadi “Area acara” ${t.event_mode_lead_minutes / 60} jam sebelum mulai.`}
+        actions={
+          <Link href="/admin/acara/baru" className={s.btn}>
+            Daftarkan acara
+          </Link>
+        }
+        facts={[
+          { label: "Berlangsung", value: rows.filter((r) => r.phase === "active").length },
+          { label: "Diumumkan", value: rows.filter((r) => r.phase === "announced").length },
+          { label: "Terjadwal", value: rows.filter((r) => r.phase === "scheduled").length },
+          { label: "Selesai", value: past.length },
+        ]}
+      />
 
       {(disimpan || dihapus) && (
         <p className={s.success} role="status">
-          {disimpan ? `Acara “${disimpan}” tersimpan dan langsung dipakai web publik.` : `Acara “${dihapus}” dihapus.`}
+          {disimpan ? `Acara “${disimpan}” tersimpan. Web publik sudah memakainya.` : `Acara “${dihapus}” dihapus.`}
         </p>
       )}
 
@@ -93,7 +97,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5}>Belum ada acara terdaftar.</td>
+                <td colSpan={5}>Belum ada acara. Daftarkan acara kampus yang memakai lot parkir, misalnya wisuda.</td>
               </tr>
             )}
           </tbody>

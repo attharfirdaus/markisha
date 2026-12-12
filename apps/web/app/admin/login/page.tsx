@@ -11,11 +11,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const expired = (await searchParams).sesi === "habis";
   if (!expired && (await currentUser())) redirect("/admin");
   return (
-    <main className={s.loginPage}>
+    <main className={s.loginPage} data-design="sentry">
       <div className={`${s.card} ${s.loginCard}`}>
         <div>
           <p className={s.crumb}>Markisha</p>
-          <h1 className={s.h1}>Masuk dashboard</h1>
+          <h1 className={s.h1}>
+            Masuk <span className={s.keyword}>dashboard</span>
+          </h1>
           <p className={s.hint}>Untuk UPT K3L, kepala satpam, pimpinan, dan admin sistem.</p>
         </div>
         {expired && (

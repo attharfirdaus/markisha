@@ -5,9 +5,9 @@ import { requireUser } from "../../../../lib/admin/auth";
 import { DEFAULT_THRESHOLDS, getThresholds, listLots } from "../../../../lib/admin/store";
 import { clock, dayMonth, duration } from "../../../../lib/format";
 import s from "../../admin.module.css";
-import { Forbidden } from "../../ui";
+import { Forbidden, PageHead } from "../../ui";
 
-export const metadata: Metadata = { title: "Rekap pelanggaran" };
+export const metadata: Metadata = { title: "Pelanggaran" };
 export const dynamic = "force-dynamic";
 
 const TYPE: Record<Incident["type"], string> = {
@@ -49,15 +49,11 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className={s.pageHead}>
-        <div>
-          <h1 className={s.h1}>Rekap pelanggaran &amp; notifikasi</h1>
-          <p className={s.lead}>
-            Kejadian yang dikirim ke petugas, terbaru di atas. Mobil di luar marka baru dihitung setelah {t.violation_minutes} menit. Foto tidak
-            ditampilkan di dashboard dan dihapus saat kejadian ditutup.
-          </p>
-        </div>
-      </div>
+      <PageHead
+        eyebrow="Operasional"
+        title="Pelanggaran"
+        lead={`Kejadian yang dikirim ke petugas, terbaru di atas. Mobil di luar marka dihitung setelah ${t.violation_minutes} menit. Foto tidak disimpan di dashboard.`}
+      />
 
       <form className={`${s.card} ${s.filters}`} method="get">
         <div className={s.field}>
@@ -124,8 +120,8 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
 
       <p className={`${s.hint} num`} role="status">
         {res.data.length === 0
-          ? "Tidak ada kejadian pada filter ini."
-          : `Menampilkan ${shown} kejadian terbaru.`}
+          ? "Tidak ada kejadian pada rentang dan filter ini. Coba perluas tanggalnya."
+          : `${shown} kejadian terbaru.`}
       </p>
 
       {res.data.length > 0 && (
@@ -136,7 +132,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
                 <th scope="col">Mulai</th>
                 <th scope="col">Lot · blok</th>
                 <th scope="col">Jenis</th>
-                <th scope="col">Dikonfirmasi</th>
+                <th scope="col">Dilaporkan</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>

@@ -13,7 +13,7 @@ export type DisplayPayload = S["DisplayPayload"];
 export type Prediction = S["Prediction"];
 export type Forecast = S["Forecast"];
 
-export const ETA_OPTIONS = [5, 10, 15] as const;
+export const ETA_MINUTES = 10;
 
 /**
  * `normal` reads the API. The others are dummy failure scenarios for FE-PUB-03 QA (U4, G1, G3), picked with
@@ -221,9 +221,8 @@ export async function getPredictions(scenario: Scenario = "normal"): Promise<Rec
   const eligible = lots.filter((lot) => !lot.is_stale && !lot.is_partial);
   const entries = await Promise.all(
     eligible.map(async (lot) => {
-      const list = (
-        await Promise.all(ETA_OPTIONS.map((eta) => predictionFor(lot.lot_id, eta)))
-      ).filter((prediction): prediction is Prediction => prediction !== null);
+      const prediction = await predictionFor(lot.lot_id, ETA_MINUTES);
+      const list = prediction ? [prediction] : [];
       return [lot.lot_id, list] as const;
     }),
   );

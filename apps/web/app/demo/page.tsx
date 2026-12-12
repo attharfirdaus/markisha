@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PublicFooter, PublicNav } from "../public-chrome";
 import pub from "../public.module.css";
 import s from "./demo.module.css";
 import { PublicDemoPlayer } from "./public-demo-player";
@@ -11,37 +12,24 @@ export const metadata: Metadata = {
 
 export default function DemoPage() {
   return (
-    <div className={pub.page}>
-      <header className={pub.header}>
-        <div className={pub.brandRow}>
-          <span className={pub.logo} aria-hidden="true">
-            M
-          </span>
-          <div>
-            <p className={pub.brand}>Markisha</p>
-            <p className={pub.tagline}>Demo deteksi parkir · ITB Ganesha</p>
+    <div className={pub.page} data-design="cal">
+      <PublicNav current="demo" />
+
+      <main className={`${pub.container} ${pub.main}`}>
+        <section className={pub.hero}>
+          <div className={pub.heroText}>
+            <h1 className={pub.h1}>Cara kerja deteksi parkir</h1>
+            <p className={pub.lead}>
+              Rekaman ini diproses model YOLO26m ONNX. Kotak hijau berarti slot kosong, merah berarti terisi. Ini
+              demo simulasi, bukan kamera lokasi nyata.
+            </p>
+            <div className={s.notice} role="note">
+              <strong>Demo simulasi.</strong> Halaman publik tidak menerima gambar kamera langsung. Kamera CCTV hanya
+              tersedia untuk petugas di dashboard.
+            </div>
           </div>
-        </div>
-        <Link href="/" className={s.back}>
-          Kembali ke slot
-        </Link>
-      </header>
-
-      <main className={pub.main}>
-        <section className={s.hero}>
-          <h1 className={pub.h1}>Cara kerja deteksi parkir</h1>
-          <p className={s.lead}>
-            Rekaman ini diproses model YOLO26m ONNX. Kotak hijau berarti slot kosong, merah berarti terisi. Ini
-            demo simulasi, bukan kamera lokasi nyata.
-          </p>
+          <PublicDemoPlayer />
         </section>
-
-        <div className={s.notice} role="note">
-          <strong>Demo simulasi.</strong> Halaman publik tidak menerima gambar kamera langsung. Kamera CCTV hanya
-          tersedia untuk petugas di dashboard.
-        </div>
-
-        <PublicDemoPlayer />
 
         <section className={s.legendBox} aria-labelledby="legend-title">
           <h2 id="legend-title" className={s.h2}>
@@ -75,9 +63,7 @@ export default function DemoPage() {
         <p className={s.hint}>Kamera demo live ada di kartu Aula Barat. Area lain belum terkalibrasi.</p>
       </main>
 
-      <footer className={pub.footer}>
-        <p>Demo memakai rekaman dan model ONNX. Tidak ada kamera lokasi nyata di halaman ini.</p>
-      </footer>
+      <PublicFooter>Demo memakai rekaman dan model ONNX. Tidak ada kamera lokasi nyata di halaman ini.</PublicFooter>
     </div>
   );
 }
