@@ -1,4 +1,4 @@
-// Demo-only camera allowlist. These are the four committed clips, not production cameras.
+// Demo-only camera allowlist. These are the four lots with a committed clip, not production cameras.
 export const DEMO_CAMERAS: Record<string, string> = {
   "aula-barat": "cam-aula-barat-b1",
   "aula-timur": "cam-aula-timur-b1",
