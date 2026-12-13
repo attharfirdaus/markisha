@@ -25,6 +25,9 @@ reviewed pull request gets a row here, and every such ticket gets the `artifact`
 | SCRUM-18 | Telegram group routing, photo proxy and action pages for outside-marking reports | [#14](https://github.com/attharfirdaus/markisha/pull/14) | `98b6657` | Merged | Test photo and action buttons delivered to UPT K3L PARKIR ITB |
 | — | Grouped admin sidebar and simpler overview | [#14](https://github.com/attharfirdaus/markisha/pull/14) | `98b6657` | Merged | Sidebar groups and simplified overview verified |
 | SCRUM-21 | Forecast timezone lookup optimization for the 28-day history | [#14](https://github.com/attharfirdaus/markisha/pull/14) | `98b6657` | Merged | Forecast 43 ms, public page 200 |
+| SCRUM-18 | Honest per-area calibration status and one calibrated live camera | [#18](https://github.com/attharfirdaus/markisha/pull/18) | `f93f5d6` | Merged | Public page shows one live button and three calibration notes |
+| — | Team UI revamp: public chrome, theme toggle, admin shell and design notes | [#19](https://github.com/attharfirdaus/markisha/pull/19) | `2c981aa` | Merged | Production build, public and admin pages verified on the deployment |
+| SCRUM-18 | Top-view live camera for Labtek VIII block 2 with a draft slot file | [#20](https://github.com/attharfirdaus/markisha/pull/20) | `a3b5fab` | Merged | 17 detector tests, contracts CI, five cameras on the dashboard, 26 draft slots |
 
 PR #5 merged to `main` as `d2868d5` on 2026-12-09. The feature commit is `87fa93a`, which includes
 the merge of `atthar-branch` and the API wiring. The documentation commit is `de07e1c`.
@@ -36,6 +39,10 @@ PR #11 merged to `main` as `ef2ac24` on 2026-12-10. It adds the local Postgres d
 Cloudflare Tunnel, the hourly seasonal forecast and the demo page. The detector now runs from the
 committed ONNX model and demo clips, so a fresh clone can start it without an export step.
 
+PR #19 merged to `main` as `2c981aa` on 2026-12-13 with the team UI revamp. PR #20 merged as
+`a3b5fab` and adds the top-view camera `cam-labtek-8-b2` for Labtek VIII block 2. Its slot file is a
+draft from parked cars until the painted bays are redrawn on the Kalibrasi page.
+
 ## In progress and remaining
 
 | Ticket | Scope | Pull request | State | Remaining |
@@ -43,8 +50,6 @@ committed ONNX model and demo clips, so a fresh clone can start it without an ex
 | SCRUM-18 | Telegram delivery retry, outside-marking filter and demo live per-area mode | [#15](https://github.com/attharfirdaus/markisha/pull/15) | Merged | `7bf2399` |
 | SCRUM-18 | Painted-bay calibration, tiled detection and uncertain-slot overlay | [#16](https://github.com/attharfirdaus/markisha/pull/16) | Merged | `80a00d2` |
 | SCRUM-18 | Per-card live camera open/close control | [#17](https://github.com/attharfirdaus/markisha/pull/17) | Merged | `6ff9eb2` |
-| SCRUM-18 | Honest per-area calibration status and one calibrated live camera | [#18](https://github.com/attharfirdaus/markisha/pull/18) | In progress | Merge after review |
-| SCRUM-18 | Add the team's own demo video and verify the overlay on it | — | In progress | Put the video in `deploy/source-clips`; add a camera entry, prepare the sample, calibrate and run |
 | SCRUM-18 | CV-04 dashboard CCTV, MJPEG stream and demo camera playback landed | [#7](https://github.com/attharfirdaus/markisha/pull/7) | In progress | Explicit G1/G2 simulation and the low-confidence block marker for G2 |
 | SCRUM-19 | CV-TEST has 17 detector unit tests | [#7](https://github.com/attharfirdaus/markisha/pull/7) | To Do | U1/U2/G4 accuracy and occlusion evaluation, F1 per slot against the 0.80 target |
 
