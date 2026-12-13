@@ -1,4 +1,4 @@
-"""markisha-detector CLI: fetch-model, prepare-samples, calibrate, run, validate-sample."""
+"""markisha-detector CLI: fetch-model, prepare-samples, calibrate, push-slots, run, validate-sample."""
 
 import argparse
 import json
@@ -205,7 +205,7 @@ def cmd_render_demo(args: argparse.Namespace) -> int:
 
 
 def push_demo_slots(api, cameras: list[demo.DemoCamera]) -> None:
-    """The API is in-memory: every start needs the demo polygons again (PUT /admin/blocks/{id}/slots)."""
+    """Seed demo polygons once. Slot edits made on the dashboard live in the database and win."""
     token = api.login(os.environ.get("MARKISHA_ADMIN_USER", "k3l"), os.environ.get("MARKISHA_ADMIN_PASSWORD", "markisha-demo"))
     for cam in cameras:
         if not cam.slots_path.exists():
@@ -216,8 +216,20 @@ def push_demo_slots(api, cameras: list[demo.DemoCamera]) -> None:
         log.info("%s: pushed %d demo slots", cam.camera_id, len(slots))
 
 
-def cmd_run(args: argparse.Namespace) -> int:
+def cmd_push_slots(args: argparse.Namespace) -> int:
     from markisha_detector.api import ApiClient, ApiError
+
+    cameras = [c for c in demo.load().cameras if not args.camera or c.camera_id in args.camera]
+    try:
+        push_demo_slots(ApiClient(), cameras)
+    except ApiError as exc:
+        print(f"cannot push slots: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    from markisha_detector.api import ApiClient
     from markisha_detector.stream import FrameHub, serve
     from markisha_detector.worker import CameraWorker
     from markisha_detector.yolo26 import Yolo26Detector
@@ -226,15 +238,6 @@ def cmd_run(args: argparse.Namespace) -> int:
     cameras = [c for c in config.cameras if not args.camera or c.camera_id in args.camera]
     api = ApiClient()
     detector = Yolo26Detector(demo.MODEL_PATH)
-
-    while True:
-        try:
-            if not args.no_push:
-                push_demo_slots(api, cameras)
-            break
-        except ApiError as exc:
-            log.warning("API not ready (%s); retrying in 3 s", exc)
-            time.sleep(3)
 
     hub = FrameHub()
     host = os.environ.get("MARKISHA_STREAM_HOST", "127.0.0.1")
@@ -284,9 +287,12 @@ def main(argv: list[str] | None = None) -> int:
     cmd.add_argument("--threshold", type=float, default=0.5, help="Slot overlap threshold.")
     cmd.set_defaults(func=cmd_render_demo)
 
-    cmd = sub.add_parser("run", help="Push demo slots, then detect and send observations/violations.")
+    cmd = sub.add_parser("push-slots", help="Seed demo slot polygons once; dashboard edits are not overwritten.")
     cmd.add_argument("--camera", action="append", help="Only this camera id (repeatable).")
-    cmd.add_argument("--no-push", action="store_true", help="Keep the slots already in the API.")
+    cmd.set_defaults(func=cmd_push_slots)
+
+    cmd = sub.add_parser("run", help="Detect and send observations/violations without touching saved slots.")
+    cmd.add_argument("--camera", action="append", help="Only this camera id (repeatable).")
     cmd.add_argument("--stream-port", type=int, default=8010)
     cmd.set_defaults(func=cmd_run)
 

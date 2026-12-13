@@ -68,13 +68,18 @@ The ONNX model and the five demo clips are committed under
 directories into the detector container, so a fresh clone can start the detector without an export
 step.
 
+Seed the demo slot polygons once with a fresh database, then start the detector.
+
 ```bash
+podman-compose --profile detector -f deploy/compose.yaml run --rm detector \
+  markisha-detector push-slots
 podman-compose --profile detector -f deploy/compose.yaml up -d detector
 ```
 
-The detector pushes the committed demo slot polygons to the API on every start, then posts
-observations and violations. The CCTV overlay is available at `/admin/kamera` and `/admin/demo`
-after logging in as `k3l`.
+`push-slots` replaces the saved polygons, so run it only when seeding. Dashboard edits from
+`/admin/kalibrasi` are stored in Postgres and `run` never overwrites them, including after an API or
+detector restart. The CCTV overlay is available at `/admin/kamera` and `/admin/demo` after logging in
+as `k3l`.
 
 ### Regenerate the model
 
