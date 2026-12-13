@@ -7,15 +7,16 @@ sumber utama PRD; penanda **[Laporan §x]** di PRD menunjuk bagiannya.
 ## Struktur dan alur data
 
 ```
-video/kamera → services/detector (Python, YOLO26m ONNX) → apps/api (Fastify, in-memory)
+video/kamera → services/detector (Python, YOLO26m ONNX) → apps/api (Fastify, Postgres)
                                                             ├→ apps/web: / (publik), /display/:id (layar), /admin (dashboard)
                                                             └→ notifikasi Telegram ke satpam (dicatat bila token kosong)
 ```
 
 - `packages/contracts` adalah sumber kebenaran semua payload (OpenAPI 3.1 + JSON Schema 2020-12).
   Perubahan kontrak: ikuti "How to change the contract" di README, lalu `pnpm contracts:check`.
-- API menyimpan data di memori. Setiap API dinyalakan ulang, detector harus dijalankan ulang karena
-  `run` mendorong poligon slot demo lewat `PUT /admin/blocks/{id}/slots`.
+- API memakai Postgres saat `DATABASE_URL` diset, dan in-memory untuk dev tanpa database. Poligon slot
+  tersimpan di database, jadi editan dashboard bertahan setelah restart. `push-slots` hanya untuk seed
+  awal, dan `run` tidak menimpa poligon yang sudah disimpan.
 
 ## Detector (`services/detector/src/markisha_detector/`)
 

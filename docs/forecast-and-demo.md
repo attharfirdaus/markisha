@@ -52,11 +52,17 @@ To add a video:
    `podman-compose --profile detector -f deploy/compose.yaml run --rm detector markisha-detector prepare-samples --src-dir /clips --camera cam-labtek-5-b1`.
 4. Derive slot polygons from parked cars with
    `podman-compose --profile detector -f deploy/compose.yaml run --rm detector markisha-detector calibrate --camera cam-labtek-5-b1`.
-5. Start the detector profile and open `/admin/demo`. Choose the camera and click **Jalankan demo**.
+5. Seed the slot files into the API once with
+   `podman-compose --profile detector -f deploy/compose.yaml run --rm detector markisha-detector push-slots`.
+6. Start the detector profile and open `/admin/demo`. Choose the camera and click **Jalankan demo**.
 
 The auto-calibration in step 4 is a shortcut that derives slots from parked-car boxes. The Aula Barat
 demo uses the painted-bay file `demo/slots/cam-aula-barat-b1.json` instead; draw real bays on the
 Kalibrasi page for a production camera.
+
+`push-slots` replaces the saved polygons, so run it only when seeding a fresh database. Polygons
+saved on the Kalibrasi page live in Postgres, and the detector reads them from the API. Neither an
+API restart nor a detector restart overwrites them.
 
 The demo page shows the annotated video, the live free count for the lot, and the hourly forecast side
 by side. The detector draws green boxes for confidently empty slots, red boxes for occupied slots,

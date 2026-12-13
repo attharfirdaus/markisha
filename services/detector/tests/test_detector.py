@@ -154,3 +154,28 @@ def test_violation_metadata_matches_contract():
     w = make_worker()
     report = w.violation_metadata(w.tracker.tracks[0], now=1_765_000_200, w=1280, h=720)
     ViolationReport.model_validate(report)
+
+
+# ---------------------------------------------------------------- demo slot seeding
+def test_push_demo_slots_seeds_every_camera_once():
+    import json
+
+    from markisha_detector import cli, demo
+
+    replaced = []
+
+    class FakeApi:
+        def login(self, username, password):
+            return "token"
+
+        def replace_slots(self, token, block_id, slots):
+            replaced.append((block_id, len(slots)))
+
+    cameras = demo.load().cameras
+    cli.push_demo_slots(FakeApi(), cameras)
+
+    expected = []
+    for cam in cameras:
+        slots = json.loads(cam.slots_path.read_text(encoding="utf-8"))["slots"]
+        expected.append((cam.block_id, len(slots)))
+    assert replaced == expected
