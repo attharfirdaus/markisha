@@ -63,7 +63,7 @@ The API accepts any Postgres 15+. The web and screens never talk to the database
 
 ## Detector model and demo clips
 
-The ONNX model and the four demo clips are committed under
+The ONNX model and the five demo clips are committed under
 `services/detector/models/yolo26m.onnx` and `services/detector/samples/`. The compose mounts those
 directories into the detector container, so a fresh clone can start the detector without an export
 step.

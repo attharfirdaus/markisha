@@ -90,6 +90,11 @@ Only the Aula Barat card has painted-bay polygons. Its counts come from those ba
 counts still come from the car detector and should not be read as bay occupancy. Draw the real bays
 on the Kalibrasi page to enable their live camera and overlay.
 
+`cam-labtek-8-b2` is new for the second Labtek VIII block, taken from a top-view clip with two rows
+of angled painted bays. It is dashboard-only for now, and its slot file is a draft from parked cars,
+not painted bays. Redraw the bays on `/admin/kalibrasi/labtek-8-b2` before treating its counts as
+bay occupancy.
+
 ## Limits
 
 The seasonal baseline assumes the same hour and weekday behave similarly. Events, holidays, rain and

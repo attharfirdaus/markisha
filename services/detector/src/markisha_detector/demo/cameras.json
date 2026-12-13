@@ -33,6 +33,14 @@
       "violation_zones": [],
       "exclude": [],
       "tiles": 2
+    },
+    {
+      "camera_id": "cam-labtek-8-b2",
+      "block_id": "labtek-8-b2",
+      "sample": "labtek-8-b2.mp4",
+      "source": { "file": "top-view-footage-of-the-parking-lot-1080-ytshorts.savetube.me.mp4", "start": 0, "end": 34 },
+      "violation_zones": [],
+      "exclude": []
     }
   ]
 }
