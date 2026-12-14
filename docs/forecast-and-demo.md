@@ -85,21 +85,19 @@ transcoded to H.264 with ffmpeg. The source clip and model are committed under `
 
 ### Live demo per area
 
-Each public lot card has a "Lihat kamera live" button only when its bays are calibrated. Aula Barat
-is the only calibrated demo, so it is the only card with a live camera. The other cards show a
-"bay area ini belum siap" note and no camera or slot overlay. The default public page and the campus
-screens remain camera-free. The route only accepts the four committed demo cameras through a
-hard-coded allowlist in `apps/web/lib/demo-cameras.ts`. Remove the demo route or the allowlist before
-connecting production cameras.
+Each public lot card has its own "Lihat kamera live" button. The page and the campus screens stay
+camera-free until someone clicks, and every stream is proxied per camera. The route only accepts the
+four committed demo cameras through a hard-coded allowlist in `apps/web/lib/demo-cameras.ts`.
+Remove the demo route or the allowlist before connecting production cameras.
 
-Only the Aula Barat card has painted-bay polygons. Its counts come from those bays. The other cards'
-counts still come from the car detector and should not be read as bay occupancy. Draw the real bays
-on the Kalibrasi page to enable their live camera and overlay.
+All four demo lots count from their saved slot polygons. Aula Barat is still the painted-bay
+reference. Aula Timur, Labtek V, and Labtek VIII use hand-drawn polygons that are still being
+refined, so treat their counts as demo data rather than surveyed bay occupancy.
 
 `cam-labtek-8-b2` is new for the second Labtek VIII block, taken from a top-view clip with two rows
-of angled painted bays. It is dashboard-only for now, and its slot file is a draft from parked cars,
-not painted bays. Redraw the bays on `/admin/kalibrasi/labtek-8-b2` before treating its counts as
-bay occupancy.
+of angled painted bays. It is dashboard-only, and its slot file is a draft from parked cars, not
+painted bays. Redraw the bays on `/admin/kalibrasi/labtek-8-b2` before treating its counts as bay
+occupancy.
 
 ## Limits
 
@@ -108,7 +106,7 @@ camera outages are not modeled. The range is a one-standard-deviation band, not 
 
 The demo videos are third-party clips. Detection quality depends on the camera angle, lighting and
 how much of the lot is visible. The red car at the bottom edge and the green truck at the right edge
-are partially outside the frame and are not part of the calibrated bays. The other lots' slots are
-still car boxes from the auto-calibration shortcut. Draw real bays on the Kalibrasi page for a
-production camera. The model and demo clips are committed under `services/detector/`; `fetch-model`
-is only for regeneration.
+are partially outside the frame and are not part of the calibrated bays. The other lots' polygons
+are hand-drawn approximations that are still being refined. Draw real bays on the Kalibrasi page for
+a production camera. The model and demo clips are committed under `services/detector/`;
+`fetch-model` is only for regeneration.
