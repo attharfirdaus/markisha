@@ -334,7 +334,7 @@ function LotCard({
           {showLive && (
             <figure className={s.liveDemo}>
               <img src={`/demo/live/${cameraId}`} alt={`Demo live ${lot.name}`} />
-              <figcaption>Demo live · kalibrasi bay Aula Barat</figcaption>
+              <figcaption>Demo live · {lot.name}</figcaption>
             </figure>
           )}
         </div>
