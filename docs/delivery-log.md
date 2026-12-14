@@ -29,6 +29,7 @@ reviewed pull request gets a row here, and every such ticket gets the `artifact`
 | — | Team UI revamp: public chrome, theme toggle, admin shell and design notes | [#19](https://github.com/attharfirdaus/markisha/pull/19) | `2c981aa` | Merged | Production build, public and admin pages verified on the deployment |
 | SCRUM-18 | Top-view live camera for Labtek VIII block 2 with a draft slot file | [#20](https://github.com/attharfirdaus/markisha/pull/20) | `a3b5fab` | Merged | 17 detector tests, contracts CI, five cameras on the dashboard, 26 draft slots |
 | SCRUM-18 | Persist calibrated slot polygons across API and detector restarts | [#22](https://github.com/attharfirdaus/markisha/pull/22) | `a331e39` | Merged | A slot edit survived an API and detector restart; detector startup no longer writes slots |
+| SCRUM-18 | Open a live camera on all four public lot cards | [#24](https://github.com/attharfirdaus/markisha/pull/24) | `d942ceb` | Merged | Web tests, production build, four public streams returned 200 |
 
 PR #5 merged to `main` as `d2868d5` on 2026-12-09. The feature commit is `87fa93a`, which includes
 the merge of `atthar-branch` and the API wiring. The documentation commit is `de07e1c`.
@@ -47,6 +48,9 @@ draft from parked cars until the painted bays are redrawn on the Kalibrasi page.
 PR #22 merged as `a331e39` and stops `run` from pushing the committed slot files on every start, so
 dashboard calibration survives API and detector restarts. `push-slots` is now the one-time seed
 command and replaces saved polygons, so it is only for a fresh database.
+
+PR #24 merged as `d942ceb` and enables the live camera on all four public lot cards. Each stream is
+captioned with its own lot name, and the previous single-lot allowlist is gone.
 
 ## In progress and remaining
 
